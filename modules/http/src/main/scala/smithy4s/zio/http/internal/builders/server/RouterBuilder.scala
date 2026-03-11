@@ -198,7 +198,7 @@ class RouterBuilder[
       override def to(httpRoutes: HttpRoutes): SimpleHandler = {
         val absolved = httpRoutes.handleError(throw _)
         (
-            (req: Request) => absolved.runZIO(req)
+            (req: Request) => ZIO.scoped(absolved.runZIO(req))
         ).asInstanceOf[SimpleHandler]
       }
 

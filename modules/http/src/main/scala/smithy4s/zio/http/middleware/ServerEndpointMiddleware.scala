@@ -59,19 +59,21 @@ object ServerEndpointMiddleware {
               val responseEffect = absolved.runZIO(request)
 
               // Catch defects (which include the absorbed errors) and transform them
-              responseEffect.catchAllDefect { defect =>
-                defect match {
-                  case e @ endpoint.Error(_, _) =>
-                    // Preserve smithy4s endpoint errors in the error channel
-                    // These are part of the service contract and should be encoded by the protocol
-                    ZIO.fail(e)
-                  case scala.util.control.NonFatal(other)
-                      if f.isDefinedAt(other) =>
-                    // Transform other non-fatal errors and put them in the error channel
-                    f(other).flatMap(ZIO.fail(_))
-                  case other =>
-                    // Pass through errors not matching the partial function
-                    ZIO.fail(other)
+              ZIO.scoped {
+                responseEffect.catchAllDefect { defect =>
+                  defect match {
+                    case e @ endpoint.Error(_, _) =>
+                      // Preserve smithy4s endpoint errors in the error channel
+                      // These are part of the service contract and should be encoded by the protocol
+                      ZIO.fail(e)
+                    case scala.util.control.NonFatal(other)
+                        if f.isDefinedAt(other) =>
+                      // Transform other non-fatal errors and put them in the error channel
+                      f(other).flatMap(ZIO.fail(_))
+                    case other =>
+                      // Pass through errors not matching the partial function
+                      ZIO.fail(other)
+                  }
                 }
               }
           }
@@ -116,14 +118,16 @@ object ServerEndpointMiddleware {
               val responseEffect = absolved.runZIO(request)
 
               // Catch defects and run callback, then re-fail with original error
-              responseEffect.catchAllDefect { defect =>
-                defect match {
-                  case scala.util.control.NonFatal(e) if f.isDefinedAt(e) =>
-                    // Run the callback effect, then re-fail with original error
-                    f(e).as(ZIO.fail(e)).flatten
-                  case other =>
-                    // Pass through errors not matching the partial function
-                    ZIO.fail(other)
+              ZIO.scoped {
+                responseEffect.catchAllDefect { defect =>
+                  defect match {
+                    case scala.util.control.NonFatal(e) if f.isDefinedAt(e) =>
+                      // Run the callback effect, then re-fail with original error
+                      f(e).as(ZIO.fail(e)).flatten
+                    case other =>
+                      // Pass through errors not matching the partial function
+                      ZIO.fail(other)
+                  }
                 }
               }
           }

@@ -26,9 +26,10 @@ class HttpAppDriver(app: Routes[Any, Response])
       sslConfig: Option[ClientSSLConfig],
       proxy: Option[http.Proxy]
   )(implicit trace: Trace): ZIO[Any, Throwable, Response] = {
-    app(Request(version, method, url, headers, body, None))
-      .mapError(e => new RuntimeException(e.toString))
-
+    ZIO.scoped {
+      app(Request(version, method, url, headers, body, None))
+        .mapError(e => new RuntimeException(e.toString))
+    }
   }
 
   override def socket[Env1 <: Any](
