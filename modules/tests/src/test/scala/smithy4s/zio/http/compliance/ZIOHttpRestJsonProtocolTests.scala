@@ -49,7 +49,7 @@ object ZIOHttpRestJsonProtocolTests extends ProtocolComplianceSuite {
   override def allTests(
       dsi: DynamicSchemaIndex
   ): List[compliancetests.ComplianceTest[Task]] =
-    genClientTests(
+    genClientAndServerTests(
       SimpleRestJsonIntegration,
       simpleRestJsonSpec,
       pizzaSpec

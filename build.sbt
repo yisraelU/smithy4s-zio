@@ -105,7 +105,6 @@ lazy val `compliance-tests` =
       Compile / smithy4sAllowedNamespaces := List("smithy.test"),
       testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework")
     )
-    .dependsOn(http)
     .enablePlugins(Smithy4sCodegenPlugin, NoPublishPlugin)
 
 lazy val http = (projectMatrix in file("modules/http"))

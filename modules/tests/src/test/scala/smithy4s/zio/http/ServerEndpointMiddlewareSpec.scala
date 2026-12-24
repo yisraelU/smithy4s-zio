@@ -5,7 +5,8 @@ import smithy4s.example.*
 import smithy4s.zio.http.middleware.{ServerEndpointMiddleware => ServerMW}
 import zio.http.{Request, Status}
 import zio.test.{Spec, TestEnvironment, ZIOSpecDefault, assertTrue}
-import zio.{Ref, Scope, Task, ZIO}
+import smithy4s.zio.http.internal.runRoutes
+import zio.{Exit, Ref, Scope, Task, ZIO}
 
 /**
  * Comprehensive middleware tests for smithy4s-zio-http.
@@ -34,17 +35,20 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
           body.contains("Ok")
         )
       },
-      test("server - multiple middlewares can be composed") {
-        val middleware1 = new PassThroughMiddleware()
-        val middleware2 = new PassThroughMiddleware()
+      test("server - setting a middleware replaces the one set before") {
         for {
+          applied <- Ref.make(List.empty[String])
           routes <- SimpleRestJsonBuilder
             .routes(PizzaImpl)
-            .middleware(middleware1)
-            .middleware(middleware2)
+            .middleware(new RecordingMiddleware("first", applied))
+            .middleware(new RecordingMiddleware("second", applied))
             .lift
           response <- routes.sandbox.runZIO(Request.get("/health"))
-        } yield assertTrue(response.status == Status.Ok)
+          names <- applied.get
+        } yield assertTrue(
+          response.status == Status.Ok,
+          names == List("second")
+        )
       },
       test("server - mapErrors transforms non-endpoint errors") {
         case class CustomError(message: String)
@@ -69,11 +73,9 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
             .routes(failingService)
             .middleware(errorMapper)
             .lift
-          response <- routes.sandbox.runZIO(Request.get("/health"))
+          exit <- runRoutes(routes)(Request.get("/health")).exit
         } yield assertTrue(
-          // Errors are caught and encoded as HTTP 500 responses
-          response.status == Status.InternalServerError ||
-            response.status.code == 500
+          exit == Exit.fail(TransformedError("Original error"))
         )
       },
       test("server - flatMapErrors allows effectful error transformation") {
@@ -103,11 +105,9 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
             .routes(failingService)
             .middleware(errorMapper)
             .lift
-          response <- routes.sandbox.runZIO(Request.get("/health"))
+          exit <- runRoutes(routes)(Request.get("/health")).exit
         } yield assertTrue(
-          // Effectful error transformation succeeds and error is encoded as HTTP response
-          response.status == Status.InternalServerError ||
-            response.status.code == 500
+          exit == Exit.fail(EnrichedError(500, "Details for error 500"))
         )
       },
       test("server - endpoint errors (Smithy4s typed errors) are preserved") {
@@ -138,10 +138,11 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
             .middleware(errorMapper)
             .lift
           response <- routes.sandbox.runZIO(Request.get("/health"))
+          body <- response.body.asString
         } yield assertTrue(
-          // The endpoint error should be encoded as a proper HTTP response (500)
-          response.status == Status.InternalServerError ||
-            response.status.code == 500
+          response.status == Status.InternalServerError,
+          response.headers.get("X-Error-Type") == Some("UnknownServerError"),
+          body.contains("Server is down")
         )
       },
       test(
@@ -169,11 +170,9 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
             .routes(failingService)
             .middleware(errorMapper)
             .lift
-          response <- routes.sandbox.runZIO(Request.get("/health"))
+          exit <- runRoutes(routes)(Request.get("/health")).exit
         } yield assertTrue(
-          // Error passes through and is still encoded as HTTP 500
-          response.status == Status.InternalServerError ||
-            response.status.code == 500
+          exit == Exit.fail(OtherError("This should not be transformed"))
         )
       },
       test("server - error mapping works with RouterBuilder.mapErrors") {
@@ -197,12 +196,8 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
               MappedError(code)
             }
             .lift
-          response <- routes.sandbox.runZIO(Request.get("/health"))
-        } yield assertTrue(
-          // RouterBuilder.mapErrors also works correctly
-          response.status == Status.InternalServerError ||
-            response.status.code == 500
-        )
+          exit <- runRoutes(routes)(Request.get("/health")).exit
+        } yield assertTrue(exit == Exit.fail(MappedError(404)))
       },
       test("server - onError callback is invoked on service errors") {
         case class CustomError(msg: String) extends RuntimeException(msg)
@@ -231,7 +226,7 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
           response <- routes.sandbox.runZIO(Request.get("/health"))
           errors <- observedErrors.get
         } yield assertTrue(
-          response.status == Status.InternalServerError || response.status.code == 500,
+          response.status == Status.InternalServerError,
           errors.length == 1,
           errors.head.isInstanceOf[CustomError],
           errors.head.getMessage == "service failed"
@@ -264,7 +259,7 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
           callbackRan <- errorCallbackRan.get
         } yield assertTrue(
           // Error response is still returned
-          response.status == Status.InternalServerError || response.status.code == 500,
+          response.status == Status.InternalServerError,
           // But callback was invoked
           callbackRan
         )
@@ -300,7 +295,7 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
           response <- routes.sandbox.runZIO(Request.get("/health"))
           errors <- observedErrors.get
         } yield assertTrue(
-          response.status == Status.InternalServerError || response.status.code == 500,
+          response.status == Status.InternalServerError,
           errors.length == 1,
           // onError sees the original error before transformation
           errors.head.isInstanceOf[OriginalError],
@@ -317,6 +312,20 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
       override def health(query: Option[String]): Task[HealthResponse] =
         ZIO.succeed(HealthResponse("Ok"))
     }
+
+  // Records its name each time it wraps a request
+  private final class RecordingMiddleware(
+      name: String,
+      applied: Ref[List[String]]
+  ) extends ServerMW.Simple[Task] {
+    def prepareWithHints(
+        serviceHints: Hints,
+        endpointHints: Hints
+    ): HttpRoutes => HttpRoutes = routes =>
+      routes.transform(handler =>
+        zio.http.Handler.fromZIO(applied.update(name :: _)) *> handler
+      )
+  }
 
   // Simple pass-through server middleware for testing
   private final class PassThroughMiddleware() extends ServerMW.Simple[Task] {

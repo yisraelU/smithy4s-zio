@@ -10,7 +10,6 @@ import smithy4s.zio.compliancetests.internals.asserts.testCase.{
   checkQueryParameters
 }
 import smithy4s.zio.compliancetests.internals.{asserts, parseQueryParams}
-import smithy4s.zio.http.internal.UrlCodingUtils.pathDecode
 import zio.http.{
   Body,
   Header,
@@ -67,8 +66,11 @@ package object compliancetests {
   }
 
   private def constructUrl(baseUri: URL, testCase: HttpRequestTestCase) = {
+    // Decoded the way a server decodes the request line
+    val path =
+      URL.decode(testCase.uri).map(_.path).getOrElse(Path(testCase.uri))
     val expectedUri = baseUri
-      .addPath(testCase.uri)
+      .addPath(path)
       .addQueryParams(
         QueryParams(parseQueryParams(testCase.queryParams).toList.map {
           case (k, v) =>
@@ -107,12 +109,13 @@ package object compliancetests {
         .toList
 
     val receivedPathSegments =
-      request.url.path.segments.map(pathDecode)
+      request.url.path.segments
     val expectedPathSegments =
-      Path
+      URL
         .decode(testCase.uri)
+        .map(_.path)
+        .getOrElse(Path(testCase.uri))
         .segments
-        .map(pathDecode)
 
     val expectedUrl = constructUrl(baseUri, testCase)
     val pathAssert: ComplianceResult =

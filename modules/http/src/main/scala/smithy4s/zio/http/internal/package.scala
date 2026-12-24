@@ -143,9 +143,8 @@ package object internal {
     }
 
   private def fromSmithy4sHttpUri(uri: Smithy4sHttpUri): URL = {
-    val path = Path(
-      uri.path.map(UrlCodingUtils.pathEncode).mkString("/")
-    ).addLeadingSlash
+    // zio-http percent-encodes the segments when it writes the request
+    val path = uri.path.foldLeft(Path.root)(_ / _)
     val scheme = uri.scheme match {
       case Smithy4sHttpUriScheme.Https => Scheme.HTTPS
       case _                           => Scheme.HTTP
