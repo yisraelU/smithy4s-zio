@@ -12,6 +12,9 @@ import smithy4s.http.{
   HttpUriScheme as Smithy4sHttpUriScheme
 }
 import zio.http.*
+
+import java.net.{URLDecoder, URLEncoder}
+import java.nio.charset.StandardCharsets
 import zio.stream.ZStream
 import zio.{Cause, Chunk, FiberRef, IO, Task, Unsafe, ZIO}
 
@@ -127,8 +130,8 @@ package object internal {
       uriScheme,
       url.host.getOrElse("localhost"),
       url.port,
-      url.path.segments
-        .map(UrlCodingUtils.pathDecode),
+      // zio-http has already percent-decoded the path
+      url.path.segments,
       getQueryParams(url),
       pathParams
     )
@@ -193,15 +196,6 @@ package object internal {
     )
   }
 
-  /**
-   * A vault key that is used to store extracted path-parameters into request during
-   * the routing logic.
-   *
-   * The http path matching logic extracts the relevant segment of the URI in order
-   * to verify that a request corresponds to an endpoint. This information MUST be stored
-   * in the request before any decoding of metadata is attempted, as it'll fail otherwise.
-   */
-
   private[smithy4s] def fromSmithy4sHttpMethod(
       method: HttpMethod
   ): Method =
@@ -260,32 +254,31 @@ package object internal {
 
   private val pathParamsKey: String = "x-smithy4s-path-params"
 
-  private def serializePathParams(pathParams: PathParams): String = {
-    pathParams
-      .map { case (key, value) => s"$key=${UrlCodingUtils.pathEncode(value)}" }
-      .mkString("&")
-  }
+  private def formEncode(s: String): String =
+    URLEncoder.encode(s, StandardCharsets.UTF_8)
 
-  // string is already decoded from URL Encoding , so we need to handle literals which may have been escaped
-  private def deserializePathParams(pathParamsString: String): PathParams = {
+  private def formDecode(s: String): String =
+    URLDecoder.decode(s, StandardCharsets.UTF_8)
+
+  // Keys and values are form-encoded so that neither can contain the
+  // `&` and `=` separators.
+  private def serializePathParams(pathParams: PathParams): String =
+    pathParams
+      .map { case (key, value) => s"${formEncode(key)}=${formEncode(value)}" }
+      .mkString("&")
+
+  private def deserializePathParams(pathParamsString: String): PathParams =
     pathParamsString
       .split("&")
       .filterNot(_.isEmpty)
       .map { param =>
-        {
-          param.split("=", 2) match {
-            case Array(key, value) => key -> UrlCodingUtils.pathDecode(value)
-            case Array(k)          => (k, "")
-            case _                 =>
-              throw new Exception(
-                s"Invalid path params string: $pathParamsString"
-              )
-          }
+        param.split("=", 2) match {
+          case Array(key, value) => formDecode(key) -> formDecode(value)
+          case other             => formDecode(other.head) -> ""
         }
       }
       .toMap
 
-  }
   private def lookupPathParams(req: Request): (Request, Option[PathParams]) = {
     val pathParamsString = req.headers.get(pathParamsKey)
     (
@@ -294,8 +287,10 @@ package object internal {
     )
   }
 
-  def tagRequest(req: Request, pathParams: PathParams): Request = {
-    val serializedPathParams = serializePathParams(pathParams)
-    req.addHeader(Header.Custom(pathParamsKey, serializedPathParams))
-  }
+  // Any header of the same name sent by the client is dropped, so the path
+  // parameters can only come from routing.
+  def tagRequest(req: Request, pathParams: PathParams): Request =
+    req
+      .removeHeader(pathParamsKey)
+      .addHeader(Header.Custom(pathParamsKey, serializePathParams(pathParams)))
 }
