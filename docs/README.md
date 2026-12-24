@@ -2,7 +2,6 @@
 
 ### Introduction
 - A few small libs based off the great [Smithy4s](https://disneystreaming.github.io/smithy4s/) to enable integration with ZIO ecosystem.
-#### Keep in mind this is WIP
 
 ### Credits
 - This project is based completely off the [http4s](https://http4s.org/) integration in Smithy4s.
@@ -12,9 +11,9 @@
 - To read more about protocol in this context please see [What is a Protocol](https://disneystreaming.github.io/smithy4s/docs/protocols/definition)
 
 
-### Compliance Tests - wip
+### Compliance Tests
 - This project is tested using the [Smithy Protocol Compliance Tests](https://smithy.io/2.0/additional-specs/http-protocol-compliance-tests.html) for the `alloy#simpleRestJson` protocol.
-- Currently all Server tests pass
+- Both the client and the server tests run on every build.
 
 ### Published Modules
   - Http for the [ZIO Http](https://zio.dev/http/) library
@@ -24,7 +23,6 @@
       - Debug
       - Hash
       - Equals
-      - Ord (total ordering)
   - Schema for the [ZIO Schema](https://zio.dev/zio-schema/) library
     - Conversion from Smithy4s Schema to ZIO Schema
       - Access to ZIO Schema codec ecosystem (Protobuf, Avro, JSON, Thrift, MessagePack)
@@ -37,7 +35,7 @@
 
 ### Usage
 
-This library is currently available for Scala binary versions 2.13 and 3.1.
+This library is currently available for Scala binary versions 2.13 and 3.
 
 To use the latest version, include the following in your `build.sbt`:
 
@@ -217,6 +215,18 @@ The DSL methods are:
 - `routesWith(impl) { builder => ... }` - Returns `Either[Error, HttpRoutes]`
 - `routesAppWith(impl) { builder => ... }` - Returns `Either[Error, Routes[Any, Response]]` (sandboxed, ready for `Server.serve`)
 
+## Combining services
+
+Each endpoint is exposed as its own zio-http route, so the routes of several
+services, or of a service and hand-written routes, can be combined with `++`:
+
+```scala
+for {
+  helloRoutes <- SimpleRestJsonBuilder.routes(HelloWorldImpl).liftApp
+  otherRoutes <- SimpleRestJsonBuilder.routes(OtherImpl).liftApp
+} yield helloRoutes ++ otherRoutes
+```
+
 ## Run Service
 
 - for sbt: `sbt "example/run"`
@@ -266,7 +276,6 @@ Converting Smithy4s schemas to ZIO Schemas unlocks:
 
 - **Binary Codecs**: Protobuf, Avro, Thrift, MessagePack
 - **JSON Codecs**: Integration with zio-json
-- **Validation**: Field-level and cross-field validation
 - **Schema Migrations**: Version management and evolution
 - **Introspection**: Runtime schema inspection and diffing
 - **Pretty Printing**: Human-readable schema descriptions
@@ -331,7 +340,7 @@ Run it with: `sbt "examples/runMain smithy4s.zio.examples.zschema.ZSchemaExample
 The conversion supports all smithy4s schema types:
 
 - ✅ **Primitives**: int, string, boolean, long, short, byte, double, float, bigint, bigdecimal
-- ✅ **Smithy Types**: Blob, Timestamp, Document
+- ✅ **Smithy Types**: Blob, Timestamp (as an instant), Document (as a JSON string)
 - ✅ **Collections**: List, Set, Vector, IndexedSeq
 - ✅ **Maps**: `Map[K, V]`
 - ✅ **Structures**: Case classes with any number of fields
@@ -356,13 +365,12 @@ The prelude module also provides automatic derivation of ZIO Prelude typeclasses
 
 ```scala
 import smithy4s.zio.prelude._
-import zio.prelude.{Debug, Equal, Hash, Ord}
+import zio.prelude.{Debug, Equal, Hash}
 
 // Derive typeclasses from smithy4s schemas
 implicit val personDebug: Debug[Person] = SchemaVisitorDebug.fromSchema(Person.schema)
 implicit val personEqual: Equal[Person] = SchemaVisitorEqual.fromSchema(Person.schema)
 implicit val personHash: Hash[Person] = SchemaVisitorHash.fromSchema(Person.schema)
-implicit val personOrd: Ord[Person] = SchemaVisitorOrd.fromSchema(Person.schema)
 
 // Now you can use ZIO Prelude operations
 val p1 = Person("Alice", 30, Some("alice@example.com"))
@@ -371,6 +379,5 @@ val p2 = Person("Bob", 25, None)
 Debug[Person].debug(p1)           // Pretty print
 Equal[Person].equal(p1, p2)       // Equality check
 Hash[Person].hash(p1)             // Hash code
-Ord[Person].compare(p1, p2)       // Total ordering
 ```
 
