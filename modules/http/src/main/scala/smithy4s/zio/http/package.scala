@@ -1,13 +1,13 @@
 package smithy4s.zio
 
 import smithy4s.Endpoint
-import zio.{Scope, Task, ZIO}
-import zio.http.{Client, Request, Response, Routes}
+import zio.{Scope, ZIO}
+import zio.http.{Client, Handler, Request, Response, Routes}
 
 package object http {
   type ResourcefulTask[Output] = ZIO[Scope, Throwable, Output]
   type HttpRoutes = Routes[Any, Throwable]
   type ClientEndpointMiddleware = Endpoint.Middleware[Client]
-  type ServerEndpointMiddleware = Endpoint.Middleware[HttpRoutes]
-  type SimpleHandler = Request => Task[Response]
+  type ServerHandler = Handler[Any, Throwable, Request, Response]
+  type ServerEndpointMiddleware = Endpoint.Middleware[ServerHandler]
 }

@@ -1,14 +1,14 @@
 package smithy4s.zio.http.middleware
 
-import smithy4s.zio.http.internal.{EffectOps, runRoutes}
-import smithy4s.zio.http.{HttpRoutes, ServerEndpointMiddleware, SimpleHandler}
+import smithy4s.zio.http.internal.EffectOps
+import smithy4s.zio.http.{ServerEndpointMiddleware, ServerHandler}
 import smithy4s.{Endpoint, Service}
-import zio.http.{Handler, Path, Request, Route, RoutePattern, Routes}
+import zio.http.Handler
 import zio.{Task, ZIO}
 
 object ServerEndpointMiddleware {
 
-  trait Simple extends Endpoint.Middleware.Simple[HttpRoutes]
+  trait Simple extends Endpoint.Middleware.Simple[ServerHandler]
 
   /**
    * Creates middleware that maps errors using a synchronous function.
@@ -39,18 +39,15 @@ object ServerEndpointMiddleware {
     new ServerEndpointMiddleware {
       def prepare[Alg[_[_, _, _, _, _]]](service: Service[Alg])(
           endpoint: Endpoint[service.Operation, ?, ?, ?, ?, ?]
-      ): HttpRoutes => HttpRoutes = routes => {
-        val run = runRoutes(routes)
-        singleRoute { request =>
-          run(request).catchAll {
-            // Endpoint errors are part of the service contract: they stay as
-            // they are so that the protocol encodes them.
-            case e @ endpoint.Error(_, _)      => ZIO.fail(e)
-            case other if f.isDefinedAt(other) => f(other).flatMap(ZIO.fail(_))
-            case other                         => ZIO.fail(other)
-          }
+      ): ServerHandler => ServerHandler =
+        _.catchAll {
+          // Endpoint errors are part of the service contract: they stay as
+          // they are so that the protocol encodes them.
+          case e @ endpoint.Error(_, _)      => Handler.fail(e)
+          case other if f.isDefinedAt(other) =>
+            Handler.fromZIO(f(other).flatMap(ZIO.fail(_)))
+          case other => Handler.fail(other)
         }
-      }
     }
 
   /**
@@ -68,22 +65,10 @@ object ServerEndpointMiddleware {
     new ServerEndpointMiddleware {
       def prepare[Alg[_[_, _, _, _, _]]](service: Service[Alg])(
           endpoint: Endpoint[service.Operation, ?, ?, ?, ?, ?]
-      ): HttpRoutes => HttpRoutes = routes => {
-        val run = runRoutes(routes)
-        singleRoute { request =>
-          run(request).tapError {
-            case e if f.isDefinedAt(e) => f(e).ignore
-            case _                     => ZIO.unit
-          }
+      ): ServerHandler => ServerHandler =
+        _.tapErrorZIO { e =>
+          if (f.isDefinedAt(e)) f(e).ignore else ZIO.unit
         }
-      }
     }
-
-  private def singleRoute(handle: SimpleHandler): HttpRoutes =
-    Routes(
-      Route.route(RoutePattern.any)(
-        Handler.fromFunctionZIO[(Path, Request)](in => handle(in._2))
-      )
-    )
 
 }

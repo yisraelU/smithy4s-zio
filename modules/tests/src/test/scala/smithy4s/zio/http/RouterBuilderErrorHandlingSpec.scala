@@ -75,7 +75,7 @@ object RouterBuilderErrorHandlingSpec extends ZIOSpecDefault {
             .routes(failingService)
             .middleware(mapper)
             .lift
-          exit <- internal.runRoutes(routes)(Request.get("/health")).exit
+          exit <- TestRoutes.runRoutes(routes)(Request.get("/health")).exit
         } yield assertTrue(exit == zio.Exit.fail(Unmatched("boom")))
       },
       test("ServerEndpointMiddleware.mapErrors transforms matched errors") {
@@ -94,7 +94,7 @@ object RouterBuilderErrorHandlingSpec extends ZIOSpecDefault {
             .routes(failingService)
             .middleware(mapper)
             .lift
-          exit <- internal.runRoutes(routes)(Request.get("/health")).exit
+          exit <- TestRoutes.runRoutes(routes)(Request.get("/health")).exit
         } yield assertTrue(exit == zio.Exit.fail(Mapped("boom")))
       }
     )

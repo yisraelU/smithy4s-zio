@@ -5,7 +5,6 @@ import smithy4s.kinds.FunctorAlgebra
 import smithy4s.zio.http.internal.{
   ProtocolErrors,
   fromSmithy4sHttpMethod,
-  runRoutes,
   tagRequest,
   toSmithy4sHttpMethod,
   toSmithy4sHttpUri,
@@ -13,14 +12,8 @@ import smithy4s.zio.http.internal.{
 }
 import smithy4s.zio.http.middleware.ServerEndpointMiddleware
 import smithy4s.zio.http.protocol.SimpleProtocolCodecs
-import smithy4s.zio.http.{HttpRoutes, ServerEndpointMiddleware, SimpleHandler}
-import smithy4s.{
-  Bijection,
-  Endpoint,
-  ShapeTag,
-  UnsupportedProtocolError,
-  checkProtocol
-}
+import smithy4s.zio.http.{HttpRoutes, ServerEndpointMiddleware, ServerHandler}
+import smithy4s.{Endpoint, ShapeTag, UnsupportedProtocolError, checkProtocol}
 import zio.http.*
 import zio.http.codec.PathCodec
 import zio.{IO, Task, ZIO}
@@ -34,7 +27,8 @@ class RouterBuilder[
     service: smithy4s.Service[Alg],
     impl: FunctorAlgebra[Alg, Task],
     fe: PartialFunction[Throwable, Task[Throwable]],
-    middleware: ServerEndpointMiddleware = Endpoint.Middleware.noop[HttpRoutes],
+    middleware: ServerEndpointMiddleware =
+      Endpoint.Middleware.noop[ServerHandler],
     onError: PartialFunction[Throwable, Task[Unit]] = PartialFunction.empty,
     encodeErrorsBeforeMiddleware: Boolean = false
 ) {
@@ -128,14 +122,16 @@ class RouterBuilder[
         // Apply error handler before and after user middleware
         // First: transforms service errors (allows non-contract → contract error conversion)
         // Second: handles errors thrown by middleware itself
-        val finalMiddleware: Endpoint.Middleware[HttpRoutes] =
+        val finalMiddleware: ServerEndpointMiddleware =
           errorHandler.andThen(middleware).andThen(errorHandler)
 
         val router: Request => Option[Task[Response]] =
           HttpUnaryServerRouter(service, encodeErrorsBeforeMiddleware, onError)(
             impl,
             simpleProtocolCodecs.makeServerCodecs,
-            finalMiddleware.biject[SimpleHandler](bijection.to)(bijection.from),
+            finalMiddleware.biject[Request => Task[Response]](handler =>
+              (request: Request) => ZIO.scoped(handler(request))
+            )(Handler.fromFunctionZIO[Request](_)),
             getMethod =
               (request: Request) => toSmithy4sHttpMethod(request.method),
             getUri = (request: Request) => toSmithy4sHttpUri(request.url, None),
@@ -156,7 +152,7 @@ class RouterBuilder[
    * path is passed to that service. Matching and decoding of the request is
    * still done by the smithy4s router behind every route.
    */
-  private def endpointRoutes(handle: SimpleHandler): HttpRoutes = {
+  private def endpointRoutes(handle: Request => Task[Response]): HttpRoutes = {
     val patterns = service.endpoints.toList.flatMap { endpoint =>
       HttpEndpoint.cast(endpoint.schema).toOption.map { httpEndpoint =>
         RoutePattern(
@@ -215,19 +211,4 @@ class RouterBuilder[
    */
   def liftApp: IO[UnsupportedProtocolError, Routes[Any, Response]] =
     ZIO.fromEither(makeApp)
-
-  val bijection: Bijection[HttpRoutes, SimpleHandler] =
-    new Bijection[HttpRoutes, SimpleHandler] {
-      override def to(httpRoutes: HttpRoutes): SimpleHandler =
-        runRoutes(httpRoutes)
-
-      override def from(b: SimpleHandler): HttpRoutes = {
-        val handler: Handler[Any, Throwable, (Path, Request), Response] =
-          Handler.fromFunctionZIO[(Path, Request)](requestAndPath =>
-            b(requestAndPath._2)
-          )
-        val singleRoute = Route.route(RoutePattern.any)(handler)
-        Routes(singleRoute)
-      }
-    }
 }

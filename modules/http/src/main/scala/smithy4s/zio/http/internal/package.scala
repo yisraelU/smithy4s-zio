@@ -15,7 +15,7 @@ import zio.http.*
 
 import java.net.{URLDecoder, URLEncoder}
 import java.nio.charset.StandardCharsets
-import zio.{Cause, Chunk, FiberRef, IO, Task, Unsafe, ZIO}
+import zio.{Chunk, IO, Task, ZIO}
 
 package object internal {
   def zioMonadThrowLike[R]: MonadThrowLike[ZIO[R, Throwable, *]] =
@@ -39,35 +39,6 @@ package object internal {
           f: IndexedSeq[Any] => A
       ): ZIO[R, Throwable, A] = ZIO.collectAll(seq).map(f)
     }
-
-  private val capturedFailure: FiberRef[Option[Cause[Throwable]]] =
-    Unsafe.unsafe { implicit unsafe =>
-      FiberRef.unsafe.make[Option[Cause[Throwable]]](None)
-    }
-
-  /**
-   * Runs the routes against a request, keeping failures in the error channel.
-   *
-   * Routes answer every failure with a Response, so a failure is recorded
-   * in a FiberRef on its way out of the routes and re-raised here. That lets
-   * smithy4s see the original error and encode it according to the protocol.
-   */
-  private[http] def runRoutes(routes: HttpRoutes): SimpleHandler = {
-    val recording = routes.handleErrorCauseZIO { cause =>
-      capturedFailure
-        .set(Some(cause))
-        .as(Response.status(Status.InternalServerError))
-    }
-    (request: Request) =>
-      capturedFailure.locally(None) {
-        ZIO.scoped(recording.runZIO(request)).flatMap { response =>
-          capturedFailure.get.flatMap {
-            case Some(cause) => ZIO.failCause(cause)
-            case None        => ZIO.succeed(response)
-          }
-        }
-      }
-  }
 
   implicit class EffectOps[+A, +E](private val a: A) extends AnyVal {
     def pure: IO[E, A] = ZIO.succeed(a)

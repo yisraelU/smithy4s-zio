@@ -5,7 +5,7 @@ import smithy4s.example.*
 import smithy4s.zio.http.middleware.{ServerEndpointMiddleware => ServerMW}
 import zio.http.{Request, Status}
 import zio.test.{Spec, TestEnvironment, ZIOSpecDefault, assertTrue}
-import smithy4s.zio.http.internal.runRoutes
+import smithy4s.zio.http.TestRoutes.runRoutes
 import zio.{Exit, Ref, Scope, Task, ZIO}
 
 /**
@@ -321,10 +321,8 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
     def prepareWithHints(
         serviceHints: Hints,
         endpointHints: Hints
-    ): HttpRoutes => HttpRoutes = routes =>
-      routes.transform(handler =>
-        zio.http.Handler.fromZIO(applied.update(name :: _)) *> handler
-      )
+    ): ServerHandler => ServerHandler = handler =>
+      zio.http.Handler.fromZIO(applied.update(name :: _)) *> handler
   }
 
   // Simple pass-through server middleware for testing
@@ -332,6 +330,6 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
     def prepareWithHints(
         serviceHints: Hints,
         endpointHints: Hints
-    ): HttpRoutes => HttpRoutes = identity
+    ): ServerHandler => ServerHandler = identity
   }
 }

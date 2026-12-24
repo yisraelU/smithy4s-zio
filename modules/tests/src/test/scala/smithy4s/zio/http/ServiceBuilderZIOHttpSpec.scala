@@ -15,7 +15,7 @@ import smithy4s.example.guides.auth.{
   World,
   HealthCheckOutput
 }
-import smithy4s.zio.http.internal.runRoutes
+import smithy4s.zio.http.TestRoutes.runRoutes
 import zio.http.{Request, Status}
 import zio.test.Assertion.*
 import zio.test.{Spec, TestEnvironment, ZIOSpecDefault, assertTrue, assertZIO}
