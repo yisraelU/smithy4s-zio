@@ -23,6 +23,7 @@
       - Debug
       - Hash
       - Equals
+      - Ord (total ordering)
   - Schema for the [ZIO Schema](https://zio.dev/zio-schema/) library
     - Conversion from Smithy4s Schema to ZIO Schema
       - Access to ZIO Schema codec ecosystem (Protobuf, Avro, JSON, Thrift, MessagePack)
@@ -365,12 +366,13 @@ The prelude module also provides automatic derivation of ZIO Prelude typeclasses
 
 ```scala
 import smithy4s.zio.prelude._
-import zio.prelude.{Debug, Equal, Hash}
+import zio.prelude.{Debug, Equal, Hash, Ord}
 
 // Derive typeclasses from smithy4s schemas
 implicit val personDebug: Debug[Person] = SchemaVisitorDebug.fromSchema(Person.schema)
 implicit val personEqual: Equal[Person] = SchemaVisitorEqual.fromSchema(Person.schema)
 implicit val personHash: Hash[Person] = SchemaVisitorHash.fromSchema(Person.schema)
+implicit val personOrd: Ord[Person] = SchemaVisitorOrd.fromSchema(Person.schema)
 
 // Now you can use ZIO Prelude operations
 val p1 = Person("Alice", 30, Some("alice@example.com"))
@@ -379,5 +381,6 @@ val p2 = Person("Bob", 25, None)
 Debug[Person].debug(p1)           // Pretty print
 Equal[Person].equal(p1, p2)       // Equality check
 Hash[Person].hash(p1)             // Hash code
+Ord[Person].compare(p1, p2)       // Total ordering
 ```
 
