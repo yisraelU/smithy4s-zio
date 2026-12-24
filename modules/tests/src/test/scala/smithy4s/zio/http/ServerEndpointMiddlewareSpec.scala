@@ -317,7 +317,7 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
   private final class RecordingMiddleware(
       name: String,
       applied: Ref[List[String]]
-  ) extends ServerMW.Simple[Task] {
+  ) extends ServerMW.Simple {
     def prepareWithHints(
         serviceHints: Hints,
         endpointHints: Hints
@@ -328,7 +328,7 @@ object ServerEndpointMiddlewareSpec extends ZIOSpecDefault {
   }
 
   // Simple pass-through server middleware for testing
-  private final class PassThroughMiddleware() extends ServerMW.Simple[Task] {
+  private final class PassThroughMiddleware() extends ServerMW.Simple {
     def prepareWithHints(
         serviceHints: Hints,
         endpointHints: Hints

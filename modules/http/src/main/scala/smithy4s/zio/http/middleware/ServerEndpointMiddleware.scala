@@ -8,7 +8,7 @@ import zio.{Task, ZIO}
 
 object ServerEndpointMiddleware {
 
-  trait Simple[F[_]] extends Endpoint.Middleware.Simple[HttpRoutes]
+  trait Simple extends Endpoint.Middleware.Simple[HttpRoutes]
 
   /**
    * Creates middleware that maps errors using a synchronous function.
