@@ -10,7 +10,7 @@ import smithy4s.zio.compliancetests.internals.asserts.testCase.{
   checkQueryParameters
 }
 import smithy4s.zio.compliancetests.internals.{asserts, parseQueryParams}
-import smithy4s.zio.shared.utils.UrlCodingUtils.pathDecode
+import smithy4s.zio.http.internal.UrlCodingUtils.pathDecode
 import zio.http.{
   Body,
   Header,

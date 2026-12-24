@@ -36,7 +36,6 @@ lazy val allModules = Seq(
   schema,
   http,
   examples,
-  shared,
   scenarios,
   `compliance-tests`,
   `codegen-cli`,
@@ -61,8 +60,7 @@ lazy val prelude = (projectMatrix in file("modules/prelude"))
     libraryDependencies ++= Seq(
       Dependencies.Smithy4s.core.value,
       Dependencies.ZIO.prelude,
-      Dependencies.ZIO.schema,
-      Dependencies.ZIO.test,
+      Dependencies.ZIO.test % Test,
       Dependencies.ZIO.testSbt,
       Dependencies.ZIO.testMagnolia
     ),
@@ -76,7 +74,7 @@ lazy val schema = (projectMatrix in file("modules/schema"))
     libraryDependencies ++= Seq(
       Dependencies.Smithy4s.core.value,
       Dependencies.ZIO.schema,
-      Dependencies.ZIO.test,
+      Dependencies.ZIO.test % Test,
       Dependencies.ZIO.testSbt,
       Dependencies.ZIO.testMagnolia
     ),
@@ -106,12 +104,11 @@ lazy val `compliance-tests` =
       Compile / smithy4sAllowedNamespaces := List("smithy.test"),
       testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework")
     )
-    .dependsOn(shared)
+    .dependsOn(http)
     .enablePlugins(Smithy4sCodegenPlugin, NoPublishPlugin)
 
 lazy val http = (projectMatrix in file("modules/http"))
   .jvmPlatform(latest2ScalaVersions)
-  .dependsOn(shared)
   .settings(
     name := s"$projectPrefix-http",
     libraryDependencies ++= Seq(
@@ -121,15 +118,6 @@ lazy val http = (projectMatrix in file("modules/http"))
     )
   )
   .enablePlugins(ScalafixPlugin)
-
-lazy val shared = (projectMatrix in file("modules/shared"))
-  .jvmPlatform(latest2ScalaVersions)
-  .settings(
-    name := s"$projectPrefix-shared",
-    Compile / smithy4sAllowedNamespaces := List("smithy.test"),
-    testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework")
-  )
-  .enablePlugins(NoPublishPlugin)
 
 lazy val docs = projectMatrix
   .in(file("site"))

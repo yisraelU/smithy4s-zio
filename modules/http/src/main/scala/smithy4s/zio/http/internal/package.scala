@@ -11,7 +11,6 @@ import smithy4s.http.{
   HttpUri as Smithy4sHttpUri,
   HttpUriScheme as Smithy4sHttpUriScheme
 }
-import smithy4s.zio.shared.utils.UrlCodingUtils
 import zio.http.*
 import zio.stream.ZStream
 import zio.{Cause, Chunk, FiberRef, IO, Task, Unsafe, ZIO}

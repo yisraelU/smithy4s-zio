@@ -1,4 +1,4 @@
-package smithy4s.zio.shared.utils
+package smithy4s.zio.http.internal
 
 import java.util.Locale
 import util.matching.Regex
@@ -8,7 +8,7 @@ import java.nio.{ByteBuffer, CharBuffer}
 import collection.immutable.BitSet
 
 // CREDITS : https://github.com/scalatra/rl/blob/v0.4.10/core/src/main/scala/rl/UrlCodingUtils.scala
-trait UrlCodingUtils {
+private[zio] trait UrlCodingUtils {
 
   private val alphaNum = ('a' to 'z') ++ ('A' to 'Z') ++ ('0' to '9')
   private val unreserved = alphaNum ++ "-_.~"
@@ -138,4 +138,4 @@ trait UrlCodingUtils {
   }
 
 }
-object UrlCodingUtils extends UrlCodingUtils
+private[zio] object UrlCodingUtils extends UrlCodingUtils
