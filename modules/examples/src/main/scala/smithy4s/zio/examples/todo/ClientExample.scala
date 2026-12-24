@@ -17,7 +17,7 @@ object ClientExample extends ZIOAppDefault {
     } yield clientService
   }
 
-  private val program: ZIO[Scope & Client, Throwable, Unit] =
+  private val program: ZIO[Client, Throwable, Unit] =
     for {
       client <- client
       _ <- client.healthCheck().debug
@@ -51,5 +51,5 @@ object ClientExample extends ZIOAppDefault {
     } yield ()
 
   override def run: ZIO[Any & ZIOAppArgs & Scope, Any, Any] =
-    program.provide(Client.default, Scope.default)
+    program.provide(Client.default)
 }

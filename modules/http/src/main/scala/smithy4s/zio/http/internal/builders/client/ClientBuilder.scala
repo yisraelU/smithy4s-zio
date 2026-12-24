@@ -7,10 +7,10 @@ import smithy4s.zio.http.internal.{
   zioMonadThrowLike
 }
 import smithy4s.zio.http.protocol.SimpleProtocolCodecs
-import smithy4s.zio.http.{ClientEndpointMiddleware, ResourcefulTask}
+import smithy4s.zio.http.ClientEndpointMiddleware
 import smithy4s.{Endpoint, ShapeTag, UnsupportedProtocolError, checkProtocol}
 import zio.http.{Client, Response, URL}
-import zio.{IO, Scope, ZIO}
+import zio.{IO, Task, ZIO}
 
 class ClientBuilder[
     Alg[_[_, _, _, _, _]],
@@ -45,7 +45,7 @@ class ClientBuilder[
       mid
     )
 
-  def make: Either[UnsupportedProtocolError, service.Impl[ResourcefulTask]] = {
+  def make: Either[UnsupportedProtocolError, service.Impl[Task]] = {
 
     checkProtocol(service, protocolTag).left
       .map { error =>
@@ -55,7 +55,7 @@ class ClientBuilder[
       // doesn't happen in case of a missing protocol
       .map { _ =>
         service.impl {
-          implicit val monadThrow = zioMonadThrowLike[Scope]
+          implicit val monadThrow = zioMonadThrowLike[Any]
           UnaryClientCompiler(
             service,
             client,
@@ -68,6 +68,6 @@ class ClientBuilder[
       }
   }
 
-  def lift: IO[UnsupportedProtocolError, service.Impl[ResourcefulTask]] =
+  def lift: IO[UnsupportedProtocolError, service.Impl[Task]] =
     ZIO.fromEither(make)
 }

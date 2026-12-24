@@ -241,11 +241,11 @@ You can also generate a client using smithy4s.
 import example.hello._
 import smithy4s.zio.http._
 import zio.http.{Client, URL}
-import zio.{Scope, ZIO, ZIOAppArgs, ZIOAppDefault}
+import zio.{Scope, Task, ZIO, ZIOAppArgs, ZIOAppDefault}
 
 object ClientImpl extends ZIOAppDefault {
 
-  private val helloWorldClient: ZIO[Client, Throwable, HelloWorldService[ResourcefulTask]] = {
+  private val helloWorldClient: ZIO[Client, Throwable, HelloWorldService[Task]] = {
     for {
       url <- ZIO.fromEither(URL.decode("http://localhost:9000"))
       client <- ZIO.service[Client]
@@ -262,7 +262,7 @@ object ClientImpl extends ZIOAppDefault {
   )
 
   override def run: ZIO[Any & ZIOAppArgs & Scope, Any, Any] =
-    program.exitCode.provide(Client.default, Scope.default)
+    program.exitCode.provide(Client.default)
 
 }
 ```

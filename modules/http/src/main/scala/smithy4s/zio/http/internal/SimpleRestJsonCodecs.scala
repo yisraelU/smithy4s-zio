@@ -7,9 +7,8 @@ import smithy4s.http.*
 import smithy4s.json.Json
 import smithy4s.schema.FieldFilter
 import smithy4s.server.UnaryServerCodecs
-import smithy4s.zio.http.ResourcefulTask
 import smithy4s.zio.http.protocol.SimpleProtocolCodecs
-import zio.{Scope, Task}
+import zio.Task
 import zio.http.{Request, Response, URL}
 
 // scalafmt: {maxColumn = 120}
@@ -47,8 +46,8 @@ private[http] class SimpleRestJsonCodecs(
 
   def makeClientCodecs(
       url: URL
-  ): UnaryClientCodecs.Make[ResourcefulTask, Request, Response] = {
-    implicit val monadThrowLike = zioMonadThrowLike[Scope]
+  ): UnaryClientCodecs.Make[Task, Request, Response] = {
+    implicit val monadThrowLike = zioMonadThrowLike[Any]
     val baseRequest = HttpRequest(HttpMethod.POST, toSmithy4sHttpUri(url, None), Map.empty, Blob.empty)
     HttpUnaryClientCodecs.builder
       .withBodyEncoders(payloadEncoders)

@@ -16,7 +16,7 @@ import smithy4s.zio.compliancetests.{
   Router,
   ShouldRun
 }
-import smithy4s.zio.http.{ResourcefulTask, SimpleRestJsonBuilder}
+import smithy4s.zio.http.SimpleRestJsonBuilder
 import smithy4s.{Service, ShapeId}
 import zio.http.{Body, Response, Routes, URL, ZClient}
 import zio.{Scope, Task, ZIO}
@@ -96,7 +96,7 @@ object ZIOHttpRestJsonProtocolTests extends ProtocolComplianceSuite {
         testHost: Option[String]
     )(implicit
         service: Service[Alg]
-    ): Task[FunctorAlgebra[Alg, ResourcefulTask]] = {
+    ): Task[FunctorAlgebra[Alg, Task]] = {
       val driver: HttpAppDriver = new HttpAppDriver(routes)
       val client: ZClient[Any, Scope, Body, Throwable, Response] =
         ZClient

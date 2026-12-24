@@ -23,14 +23,13 @@ import zio.http.{
   URL
 }
 import zio.interop.catz.core.*
-import zio.{Chunk, Promise, Scope, Task, ZIO, durationInt}
+import zio.{Chunk, Promise, Task, ZIO, durationInt}
 
 import java.util.concurrent.TimeoutException
 
 package object compliancetests {
 
   type HttpRoutes = Routes[Any, Throwable]
-  type ResourcefulTask[Output] = ZIO[Scope, Throwable, Output]
 
   private[compliancetests] def makeRequest(
       baseUri: URL,

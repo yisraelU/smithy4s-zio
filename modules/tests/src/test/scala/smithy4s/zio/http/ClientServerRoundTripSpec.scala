@@ -27,8 +27,7 @@ object ClientServerRoundTripSpec extends ZIOSpecDefault {
         ZIO.fail(NotFoundError(restaurant))
     }
 
-  private val client
-      : ZIO[Server & Client, Throwable, PizzaAdminService[ResourcefulTask]] =
+  private val client: ZIO[Server & Client, Throwable, PizzaAdminService[Task]] =
     for {
       routes <- SimpleRestJsonBuilder.routes(impl).liftApp
       _ <- ZIO.serviceWithZIO[Server](_.install(routes))
