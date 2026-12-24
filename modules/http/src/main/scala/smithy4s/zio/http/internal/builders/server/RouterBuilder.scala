@@ -1,8 +1,9 @@
 package smithy4s.zio.http.internal.builders.server
 
-import smithy4s.http.HttpUnaryServerRouter
+import smithy4s.http.{HttpEndpoint, HttpUnaryServerRouter, PathSegment}
 import smithy4s.kinds.FunctorAlgebra
 import smithy4s.zio.http.internal.{
+  fromSmithy4sHttpMethod,
   runRoutes,
   tagRequest,
   toSmithy4sHttpMethod,
@@ -20,6 +21,7 @@ import smithy4s.{
   checkProtocol
 }
 import zio.http.*
+import zio.http.codec.PathCodec
 import zio.{IO, Task, ZIO}
 
 class RouterBuilder[
@@ -147,8 +149,53 @@ class RouterBuilder[
 
         val ir: Request => Task[Response] =
           router(_).getOrElse(ZIO.succeed(Response.status(Status.NotFound)))
-        bijection.from(ir)
+        endpointRoutes(ir)
       }
+
+  /**
+   * One route per endpoint, each declaring the endpoint's method and path.
+   *
+   * Declaring the patterns lets zio-http tell these routes apart from others
+   * they are combined with (`++`), so that a request for another service's
+   * path is passed to that service. Matching and decoding of the request is
+   * still done by the smithy4s router behind every route.
+   */
+  private def endpointRoutes(handle: SimpleHandler): HttpRoutes = {
+    val patterns = service.endpoints.toList.flatMap { endpoint =>
+      HttpEndpoint.cast(endpoint.schema).toOption.map { httpEndpoint =>
+        RoutePattern(
+          fromSmithy4sHttpMethod(httpEndpoint.method),
+          pathCodec(httpEndpoint.path)
+        )
+      }
+    }.distinct
+    val handler: Handler[Any, Throwable, (Unit, Request), Response] =
+      Handler.fromFunctionZIO[(Unit, Request)](in => handle(in._2))
+    Routes.fromIterable(patterns.map(Route.route(_)(handler)))
+  }
+
+  // Path parameters are extracted by smithy4s, so every segment is matched
+  // without capturing a value.
+  private def pathCodec(segments: List[PathSegment]): PathCodec[Unit] = {
+    def append(prefix: PathCodec[Unit], next: PathCodec[Unit]) = prefix / next
+    val (plain, greedy) = segments.span {
+      case PathSegment.GreedySegment(_) => false
+      case _                            => true
+    }
+    val prefix = plain.foldLeft(PathCodec.empty) {
+      case (acc, PathSegment.StaticSegment(value)) =>
+        append(acc, PathCodec.literal(value))
+      case (acc, segment) =>
+        val name = segment match {
+          case PathSegment.LabelSegment(label) => label
+          case other                           => other.toString
+        }
+        append(acc, PathCodec.string(name).transform(_ => ())(_ => ""))
+    }
+    // A greedy label takes the rest of the path, including what follows it
+    if (greedy.isEmpty) prefix
+    else append(prefix, PathCodec.trailing.transform(_ => ())(_ => Path.empty))
+  }
 
   private def enrichProtocolError(
       original: UnsupportedProtocolError,
