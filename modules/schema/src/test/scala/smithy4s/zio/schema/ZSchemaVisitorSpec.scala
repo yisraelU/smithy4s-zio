@@ -167,6 +167,16 @@ object ZSchemaVisitorSpec extends zio.test.ZIOSpecDefault {
           roundtrip(zschema, t1)
         )
       },
+      test("union is encoded as a sum type keyed by the alternative") {
+        val codec = zio.schema.codec.JsonCodec
+          .schemaBasedBinaryCodec(visitor(IntOrString.schema))
+        val value: IntOrString = IntOrString.IntValue(1)
+        val json = new String(codec.encode(value).toArray, "UTF-8")
+        assertTrue(
+          json == """{"intValue":1}""",
+          codec.decode(codec.encode(value)) == Right(value)
+        )
+      },
       test("smithy4s timestamp keeps nanoseconds") {
         val zschema = visitor(timestamp)
         assertTrue(roundtrip(zschema, Timestamp(1000L, 123456789)))

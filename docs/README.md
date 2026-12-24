@@ -356,7 +356,7 @@ The conversion supports all smithy4s schema types:
 
 **Structs**: Converted using ZIO Schema's `GenericRecord` with transformations to preserve type safety at the API boundary.
 
-**Unions**: Represented as tagged tuples `(tag: String, value: DynamicValue)` where `DynamicValue` is ZIO Schema's runtime-typed value representation.
+**Unions**: Converted to a ZIO Schema enum with one case per alternative, named after the alternative's label, so codecs encode them as a sum type (for example `{"intValue": 1}` in JSON).
 
 **Performance**: The conversion adds minimal overhead. For codec operations (serialization/deserialization), the schema conversion cost is negligible compared to the encoding/decoding work.
 

@@ -75,6 +75,7 @@ lazy val schema = (projectMatrix in file("modules/schema"))
       Dependencies.Smithy4s.core.value,
       Dependencies.Smithy4s.json.value,
       Dependencies.ZIO.schema,
+      "dev.zio" %% "zio-schema-json" % Dependencies.ZIO.schemaVersion % Test,
       Dependencies.ZIO.test % Test,
       Dependencies.ZIO.testSbt,
       Dependencies.ZIO.testMagnolia

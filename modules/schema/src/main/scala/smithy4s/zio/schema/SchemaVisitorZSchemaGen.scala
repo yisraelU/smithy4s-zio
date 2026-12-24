@@ -2,7 +2,7 @@ package smithy4s.zio.schema
 
 import smithy4s.schema._
 import smithy4s.{Schema, _}
-import _root_.zio.schema.{Schema => ZSchema}
+import _root_.zio.schema.{CaseSet, Schema => ZSchema}
 import _root_.zio.Chunk
 import scala.collection.immutable.ListMap
 
@@ -145,77 +145,28 @@ final class SchemaVisitorZSchemaGen(
       alternatives: Vector[Alt[U, ?]],
       dispatch: Alt.Dispatcher[U]
   ): ZSchema[U] = {
-    // For unions, we use a tagged representation: (tag: String, value: DynamicValue)
-    // DynamicValue is ZIO Schema's runtime-typed value representation
-    // This works with all ZIO Schema codecs and provides runtime flexibility
+    // Each alternative becomes a case of a ZIO Schema enum, named after the
+    // alternative's label, so codecs see the union as a sum type.
+    //
+    // ZIO Schema codecs treat a decoded case value as a value of the enum,
+    // which holds for sealed-trait subtypes but not for an alternative
+    // wrapping another type. Each case therefore carries a schema of `U`
+    // itself, restricted to that alternative.
+    def toCase[A](alt: Alt[U, A]): ZSchema.Case[U, U] =
+      ZSchema.Case[U, U](
+        id = alt.label,
+        schema = alt.schema
+          .compile(self)
+          .transform[U](alt.inject, (u: U) => alt.project(u)),
+        unsafeDeconstruct = identity,
+        construct = identity,
+        isCase = alt.project.isDefinedAt
+      )
 
-    import _root_.zio.schema.DynamicValue
-
-    // IMPORTANT: Compile all alternative schemas ONCE upfront
-    val altSchemas: Map[String, ZSchema[Any]] =
-      alternatives
-        .map(alt =>
-          alt.label -> alt.schema.compile(self).asInstanceOf[ZSchema[Any]]
-        )
-        .toMap
-
-    // Helper to encode U to (String, DynamicValue)
-    // This function IS on the hot path
-    def encode(u: U): (String, DynamicValue) = {
-      // Use a var to store result and return after finding the matching alternative
-      var result: (String, DynamicValue) = null
-
-      // Iterate through alternatives to find which one matches
-      // NOTE: This is still O(n) but unavoidable without reflection
-      alternatives.foreach { alt =>
-        if (result == null) {
-          alt.project.lift(u).foreach { a =>
-            val schema = altSchemas(alt.label)
-            val dynValue = DynamicValue.fromSchemaAndValue(schema, a)
-            result = (alt.label, dynValue)
-          }
-        }
-      }
-
-      if (result == null) {
-        throw new IllegalStateException(
-          s"No alternative matched for union value: $u"
-        )
-      }
-      result
-    }
-
-    // Helper to decode (String, DynamicValue) to U
-    // This function IS on the hot path
-    def decode(tagged: (String, DynamicValue)): scala.util.Either[String, U] = {
-      val (tag, dynValue) = tagged
-
-      def decodeAlt[A](alt: Alt[U, A]): scala.util.Either[String, U] = {
-        // Uses the pre-compiled schema
-        val schema = altSchemas(tag).asInstanceOf[ZSchema[A]]
-        dynValue.toTypedValue(schema) match {
-          case Left(error) =>
-            Left(s"Failed to decode union alternative '$tag': $error")
-          case Right(value) =>
-            val u = alt.inject(value)
-            Right(u)
-        }
-      }
-
-      alternatives.find(_.label == tag) match {
-        case Some(alt) => decodeAlt(alt)
-        case None      => Left(s"Unknown union alternative: $tag")
-      }
-    }
-
-    // Create schema for the tagged representation
-    val taggedSchema: ZSchema[(String, DynamicValue)] =
-      ZSchema.tuple2(ZSchema[String], ZSchema[DynamicValue])
-
-    // Transform between tagged representation and U
-    taggedSchema.transformOrFail(
-      decode,
-      (u: U) => Right(encode(u))
+    val cases = alternatives.map(alt => toCase(alt))
+    ZSchema.enumeration[U, CaseSet.Aux[U]](
+      _root_.zio.schema.TypeId.parse(shapeId.toString),
+      CaseSet(cases: _*).asInstanceOf[CaseSet.Aux[U]]
     )
   }
 
