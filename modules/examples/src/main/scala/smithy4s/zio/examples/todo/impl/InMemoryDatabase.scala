@@ -6,11 +6,12 @@ class InMemoryDatabase[A](
     ref: Ref[Map[String, A]],
     primaryKeyGen: PrimaryKeyGen
 ) extends Database[A] {
-  override def insert(a: A): Task[Unit] = {
+  override def insert(make: String => A): Task[A] = {
     for {
       id <- primaryKeyGen.generate()
+      a = make(id)
       _ <- ref.update(m => m + (id -> a))
-    } yield ()
+    } yield a
   }
 
   override def get(id: String): Task[Option[A]] = {
