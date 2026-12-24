@@ -11,7 +11,7 @@ Global / onChangedBuildSource := ReloadOnSourceChanges
 
 val Scala213 = "2.13.18"
 
-val Scala3 = "3.7.4"
+val Scala3 = "3.9.0"
 val latest2ScalaVersions = List(Scala213, Scala3)
 ThisBuild / scalaVersion := Scala213 // the default Scala
 
@@ -48,7 +48,9 @@ lazy val `codegen-cli` = (projectMatrix in file("modules/codegen-cli"))
   .settings(
     name := s"$projectPrefix-cli",
     libraryDependencies ++= Seq(
-      Dependencies.Smithy4s.`codegen-cli`.value
+      Dependencies.Smithy4s.`codegen-cli`.value,
+      // The model dump loads alloy's traits, which need at least this Smithy version.
+      Dependencies.Smithy.model
     )
   )
   .enablePlugins(NoPublishPlugin)

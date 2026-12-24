@@ -70,7 +70,7 @@ object Dependencies {
 
   val Alloy = new {
     val org = "com.disneystreaming.alloy"
-    val alloyVersion = "0.3.42"
+    val alloyVersion = "0.3.43"
     val core = org % "alloy-core" % alloyVersion
     val openapi = org %% "alloy-openapi" % alloyVersion
     val `protocol-tests` = org % "alloy-protocol-tests" % alloyVersion
@@ -78,10 +78,10 @@ object Dependencies {
 
   object ZIO {
     val zioVersion = "2.1.28"
-    val schemaVersion = "1.8.7"
+    val schemaVersion = "1.9.2"
     val core = "dev.zio" %% "zio" % zioVersion
 
-    val http = "dev.zio" %% "zio-http" % "3.10.0"
+    val http = "dev.zio" %% "zio-http" % "3.12.1"
     val prelude = "dev.zio" %% "zio-prelude" % "1.0.0-RC49"
     val schema = "dev.zio" %% "zio-schema" % schemaVersion
     val catsInterop = "dev.zio" %% "zio-interop-cats" % "23.1.0.15"

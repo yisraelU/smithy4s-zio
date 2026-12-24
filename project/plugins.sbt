@@ -4,7 +4,7 @@ addSbtPlugin(
   "com.disneystreaming.smithy4s" % "smithy4s-sbt-codegen" % "0.18.60"
 )
 addSbtPlugin("org.scalameta" % "sbt-scalafmt" % "2.6.2")
-addSbtPlugin("org.typelevel" % "sbt-typelevel" % "0.8.6")
-addSbtPlugin("org.typelevel" % "sbt-typelevel-site" % "0.8.6")
-addSbtPlugin("org.typelevel" % "sbt-typelevel-scalafix" % "0.8.6")
+addSbtPlugin("org.typelevel" % "sbt-typelevel" % "0.8.7")
+addSbtPlugin("org.typelevel" % "sbt-typelevel-site" % "0.8.7")
+addSbtPlugin("org.typelevel" % "sbt-typelevel-scalafix" % "0.8.7")
 addSbtPlugin("org.scalameta" % "sbt-mdoc" % "2.10.0")
