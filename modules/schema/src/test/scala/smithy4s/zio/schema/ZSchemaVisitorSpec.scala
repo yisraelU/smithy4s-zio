@@ -2,7 +2,7 @@ package smithy4s.zio.schema
 
 import smithy4s.schema.Schema
 import smithy4s.schema.Schema.*
-import smithy4s.{Blob, ShapeId, Timestamp}
+import smithy4s.{Blob, Document, ShapeId, Timestamp}
 import zio.Scope
 import zio.schema.{Schema => ZSchema}
 import zio.test.{Spec, TestEnvironment, assertTrue}
@@ -165,6 +165,22 @@ object ZSchemaVisitorSpec extends zio.test.ZIOSpecDefault {
         val zschema = visitor(schema)
         assertTrue(
           roundtrip(zschema, t1)
+        )
+      },
+      test("smithy4s timestamp keeps nanoseconds") {
+        val zschema = visitor(timestamp)
+        assertTrue(roundtrip(zschema, Timestamp(1000L, 123456789)))
+      },
+      test("smithy4s document") {
+        val zschema = visitor(document)
+        val doc = Document.obj(
+          "name" -> Document.fromString("a"),
+          "items" -> Document.array(Document.fromInt(1), Document.DNull),
+          "flag" -> Document.fromBoolean(true)
+        )
+        assertTrue(
+          roundtrip(zschema, doc),
+          roundtrip(zschema, Document.fromString("plain"))
         )
       },
       test("list") {

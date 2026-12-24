@@ -21,7 +21,7 @@ object ServerEndpointMiddleware {
    */
   def mapErrors(
       f: PartialFunction[Throwable, Throwable]
-  ): ServerEndpointMiddleware = flatMapErrors(f(_).pure)
+  ): ServerEndpointMiddleware = flatMapErrors(f.andThen(_.pure))
 
   /**
    * Creates middleware that maps errors using an effectful function.

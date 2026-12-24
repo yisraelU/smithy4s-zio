@@ -73,6 +73,7 @@ lazy val schema = (projectMatrix in file("modules/schema"))
     name := s"$projectPrefix-schema",
     libraryDependencies ++= Seq(
       Dependencies.Smithy4s.core.value,
+      Dependencies.Smithy4s.json.value,
       Dependencies.ZIO.schema,
       Dependencies.ZIO.test % Test,
       Dependencies.ZIO.testSbt,

@@ -15,7 +15,6 @@ import zio.http.*
 
 import java.net.{URLDecoder, URLEncoder}
 import java.nio.charset.StandardCharsets
-import zio.stream.ZStream
 import zio.{Cause, Chunk, FiberRef, IO, Task, Unsafe, ZIO}
 
 package object internal {
@@ -85,23 +84,15 @@ package object internal {
     }
   }
 
-  def fromSmithy4sHttpRequest(req: Smithy4sHttpRequest[Blob]): Request = {
-    val method = fromSmithy4sHttpMethod(req.method)
-    val headers: Headers = toHeaders(req.headers)
-    val updatedHeaders = req.body.size match {
-      case 0             => headers
-      case contentLength =>
-        headers.addHeader("Content-Length", contentLength.toString)
-    }
+  def fromSmithy4sHttpRequest(req: Smithy4sHttpRequest[Blob]): Request =
     Request(
       version = Version.`HTTP/1.1`,
-      method,
+      fromSmithy4sHttpMethod(req.method),
       fromSmithy4sHttpUri(req.uri),
-      updatedHeaders,
-      Body.fromStreamChunked(toStream(req.body)),
+      toHeaders(req.headers),
+      toBody(req.body),
       remoteAddress = Option.empty
     )
-  }
 
   def toSmithy4sHttpUri(
       url: URL,
@@ -137,38 +128,18 @@ package object internal {
     )
   }
 
-  private def fromIntNoCustom(statusCode: Int): Status =
-    Status.fromInt(statusCode) match {
-      case Status.Custom(code, reason) =>
-        throw new RuntimeException(
-          s"Invalid status code: $code reason: $reason"
-        )
-      case other => other
-    }
-
-  def fromSmithy4sHttpResponse(res: Smithy4sHttpResponse[Blob]): Response = {
-    val status = fromIntNoCustom(res.statusCode)
-    val headers: Headers = toHeaders(res.headers)
-    val updatedHeaders: Headers = {
-      val contentLength = res.body.size
-      if (contentLength <= 0) headers
-      else headers.addHeader("Content-Length", contentLength.toString)
-    }
+  def fromSmithy4sHttpResponse(res: Smithy4sHttpResponse[Blob]): Response =
     Response(
-      status,
-      headers = updatedHeaders,
-      body = Body.fromStreamChunked(toStream(res.body))
+      Status.fromInt(res.statusCode),
+      headers = toHeaders(res.headers),
+      body = toBody(res.body)
     )
-  }
 
   def toSmithy4sHttpResponse(
       res: Response
   ): IO[Throwable, Smithy4sHttpResponse[Blob]] =
     collectBytes(res.body).map { blob =>
-      val headers = res.headers.headers
-        .map(h => CaseInsensitive(h.headerName) -> Seq(h.renderedValue))
-        .toMap
-      Smithy4sHttpResponse(res.status.code, headers, blob)
+      Smithy4sHttpResponse(res.status.code, getHeaders(res.headers), blob)
     }
 
   private def fromSmithy4sHttpUri(uri: Smithy4sHttpUri): URL = {
@@ -228,14 +199,12 @@ package object internal {
       }
 
   private def collectBytes(body: Body): Task[Blob] =
-    body.asStream.chunks.runCollect
-      .map(_.flatten)
-      .map(chunk => Blob(chunk.toArray))
+    body.asArray.map(Blob(_))
 
-  private def toStream(
-      blob: Blob
-  ): ZStream[Any, Nothing, Byte] =
-    ZStream.fromChunk(Chunk.fromArray(blob.toArray))
+  // A body of known length, so that it is sent with Content-Length rather
+  // than chunked.
+  private def toBody(blob: Blob): Body =
+    if (blob.isEmpty) Body.empty else Body.fromArray(blob.toArray)
 
   private def toHeaders(mp: Map[CaseInsensitive, Seq[String]]): Headers = {
     Headers {

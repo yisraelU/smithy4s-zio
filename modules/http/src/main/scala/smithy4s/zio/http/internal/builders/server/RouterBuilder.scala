@@ -92,6 +92,25 @@ class RouterBuilder[
       encodeErrorsBeforeMiddleware
     )
 
+  /**
+   * When enabled, endpoint errors are encoded into responses before the
+   * middleware runs, so middleware observes them as responses rather than
+   * as failures. Disabled by default.
+   */
+  def withEncodeErrorsBeforeMiddleware(
+      enabled: Boolean
+  ): RouterBuilder[Alg, P] =
+    new RouterBuilder[Alg, P](
+      protocolTag,
+      simpleProtocolCodecs,
+      service,
+      impl,
+      fe,
+      middleware,
+      onError,
+      enabled
+    )
+
   def make: Either[UnsupportedProtocolError, HttpRoutes] =
     checkProtocol(service, protocolTag).left
       .map { error =>

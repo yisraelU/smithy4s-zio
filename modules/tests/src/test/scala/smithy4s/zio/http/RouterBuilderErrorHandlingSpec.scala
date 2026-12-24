@@ -58,6 +58,44 @@ object RouterBuilderErrorHandlingSpec extends ZIOSpecDefault {
           response.status == Status.InternalServerError || response.status.code == 500,
           count == 1 // Transformed once; second pass preserves contract error
         )
+      },
+      test("ServerEndpointMiddleware.mapErrors leaves unmatched errors alone") {
+        case class Unmatched(msg: String) extends RuntimeException(msg)
+        case class Matched(msg: String) extends RuntimeException(msg)
+
+        val failingService: PizzaAdminService[Task] =
+          new PizzaAdminService.Default[Task](ZIO.fail(Unmatched("boom"))) {}
+
+        val mapper = middleware.ServerEndpointMiddleware.mapErrors {
+          case Matched(msg) => new IllegalStateException(msg)
+        }
+
+        for {
+          routes <- SimpleRestJsonBuilder
+            .routes(failingService)
+            .middleware(mapper)
+            .lift
+          exit <- internal.runRoutes(routes)(Request.get("/health")).exit
+        } yield assertTrue(exit == zio.Exit.fail(Unmatched("boom")))
+      },
+      test("ServerEndpointMiddleware.mapErrors transforms matched errors") {
+        case class Matched(msg: String) extends RuntimeException(msg)
+        case class Mapped(msg: String) extends RuntimeException(msg)
+
+        val failingService: PizzaAdminService[Task] =
+          new PizzaAdminService.Default[Task](ZIO.fail(Matched("boom"))) {}
+
+        val mapper = middleware.ServerEndpointMiddleware.mapErrors {
+          case Matched(msg) => Mapped(msg)
+        }
+
+        for {
+          routes <- SimpleRestJsonBuilder
+            .routes(failingService)
+            .middleware(mapper)
+            .lift
+          exit <- internal.runRoutes(routes)(Request.get("/health")).exit
+        } yield assertTrue(exit == zio.Exit.fail(Mapped("boom")))
       }
     )
 }

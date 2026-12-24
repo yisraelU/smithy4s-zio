@@ -85,7 +85,7 @@ final class SchemaVisitorDebug(
       val values = functions
         .map(f => f(s))
       Constructor(
-        shapeId.namespace.split(".").toList,
+        shapeId.namespace.split('.').toList,
         shapeId.name,
         ListMap(values*)
       )
@@ -103,7 +103,7 @@ final class SchemaVisitorDebug(
         val debugUnionInst = self(instance)
         (t: A) =>
           Constructor(
-            shapeId.namespace.split(".").toList,
+            shapeId.namespace.split('.').toList,
             shapeId.name,
             ListMap(label -> debugUnionInst.debug(t))
           )

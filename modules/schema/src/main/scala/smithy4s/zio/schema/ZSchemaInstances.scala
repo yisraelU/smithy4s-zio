@@ -1,6 +1,7 @@
 package smithy4s.zio.schema
 
 import smithy4s.{Blob, Document, Timestamp}
+import smithy4s.json.Json
 import smithy4s.kinds.PolyFunction
 import smithy4s.schema.Primitive
 import zio.Chunk
@@ -16,15 +17,15 @@ object ZSchemaInstances {
     )
 
   implicit val zDocument: ZSchema[smithy4s.Document] =
-    ZSchema[String].transform(
-      Document.fromString,
-      _.toString()
+    ZSchema[String].transformOrFail(
+      json => Json.readDocument(json).left.map(_.getMessage),
+      document => Right(Json.writeDocumentAsBlob(document).toUTF8String)
     )
 
   implicit val zTimestamp: ZSchema[smithy4s.Timestamp] =
-    ZSchema[Long].transform(
-      Timestamp.fromEpochSecond,
-      _.epochSecond
+    ZSchema[java.time.Instant].transform(
+      Timestamp.fromInstant,
+      _.toInstant
     )
 
   val primSchemaPf: PolyFunction[Primitive, ZSchema] =
