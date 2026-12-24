@@ -190,7 +190,8 @@ object asserts {
       requiredHeaders: Option[List[String]],
       forbiddenHeaders: Option[List[String]]
   ): ComplianceResult = {
-    val headerNames = headers.headers.map(_.headerName.toString.toLowerCase).toSet
+    val headerNames =
+      headers.headers.map(_.headerName.toString.toLowerCase).toSet
     val checkRequired = requiredHeaders.toList.flatten.collect {
       case key if !headerNames.contains(key.toLowerCase) =>
         asserts.fail(s"Header $key is required request.")

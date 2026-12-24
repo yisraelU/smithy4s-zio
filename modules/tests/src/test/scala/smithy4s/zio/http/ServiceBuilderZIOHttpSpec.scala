@@ -15,9 +15,10 @@ import smithy4s.example.guides.auth.{
   World,
   HealthCheckOutput
 }
-import zio.http.Request
+import smithy4s.zio.http.internal.runRoutes
+import zio.http.{Request, Status}
 import zio.test.Assertion.*
-import zio.test.{Assertion, Spec, TestEnvironment, ZIOSpecDefault, assertZIO}
+import zio.test.{Spec, TestEnvironment, ZIOSpecDefault, assertTrue, assertZIO}
 import zio.{Scope, Task, ZIO}
 
 object ServiceBuilderZIOHttpSpec extends ZIOSpecDefault {
@@ -61,16 +62,16 @@ object ServiceBuilderZIOHttpSpec extends ZIOSpecDefault {
           .mapEndpointEach(mapper)
           .build
 
-        assertZIO(
-          SimpleRestJsonBuilder(modifiedService)
+        for {
+          routes <- SimpleRestJsonBuilder(modifiedService)
             .routes(serviceImpl)
             .lift
-            .map { routes =>
-              routes.sandbox.runZIO(Request.get("/yeap")).map { response =>
-                response.status.code == 200
-              }
-            }
-        )(Assertion.anything)
+          moved <- routes.sandbox.runZIO(Request.get("/yeap"))
+          original <- routes.sandbox.runZIO(Request.get("/hello"))
+        } yield assertTrue(
+          moved.status == Status.Ok,
+          original.status == Status.NotFound
+        )
       },
       test(
         "when an errorschema is removed and the service raises an error, it behaves in the same way as any other throwable"
@@ -107,15 +108,10 @@ object ServiceBuilderZIOHttpSpec extends ZIOSpecDefault {
           SimpleRestJsonBuilder(modifiedService)
             .routes(serviceImpl)
             .lift
-            .flatMap { routes =>
-              routes
-                .handleErrorCause(ca => throw ca.squash)
-                .runZIO(Request.get("/health"))
-
-            }
+            .flatMap(routes => runRoutes(routes)(Request.get("/health")))
             .exit
         )(
-          dies(
+          fails(
             equalTo(
               UnknownServerError(
                 UnknownServerErrorCode.ERROR_CODE

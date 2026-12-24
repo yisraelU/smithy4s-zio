@@ -1,9 +1,9 @@
 package smithy4s.zio.http.middleware
 
-import smithy4s.zio.http.internal.EffectOps
-import smithy4s.zio.http.{HttpRoutes, ServerEndpointMiddleware}
+import smithy4s.zio.http.internal.{EffectOps, runRoutes}
+import smithy4s.zio.http.{HttpRoutes, ServerEndpointMiddleware, SimpleHandler}
 import smithy4s.{Endpoint, Service}
-import zio.http.{Handler, Route, RoutePattern, Routes}
+import zio.http.{Handler, Path, Request, Route, RoutePattern, Routes}
 import zio.{Task, ZIO}
 
 object ServerEndpointMiddleware {
@@ -40,47 +40,16 @@ object ServerEndpointMiddleware {
       def prepare[Alg[_[_, _, _, _, _]]](service: Service[Alg])(
           endpoint: Endpoint[service.Operation, ?, ?, ?, ?, ?]
       ): HttpRoutes => HttpRoutes = routes => {
-        // Create a handler that wraps the routes and transforms errors
-        // The pattern: absorb errors -> run -> catch defects -> transform -> re-fail
-        val handler: Handler[
-          Any,
-          Throwable,
-          (zio.http.Path, zio.http.Request),
-          zio.http.Response
-        ] =
-          Handler.fromFunctionZIO {
-            (pathAndRequest: (zio.http.Path, zio.http.Request)) =>
-              val (_, request) = pathAndRequest
-
-              // Absorb errors into defects so we can call runZIO
-              val absolved = routes.handleError(throw _)
-
-              // Run the routes to get the response effect
-              val responseEffect = absolved.runZIO(request)
-
-              // Catch defects (which include the absorbed errors) and transform them
-              ZIO.scoped {
-                responseEffect.catchAllDefect { defect =>
-                  defect match {
-                    case e @ endpoint.Error(_, _) =>
-                      // Preserve smithy4s endpoint errors in the error channel
-                      // These are part of the service contract and should be encoded by the protocol
-                      ZIO.fail(e)
-                    case scala.util.control.NonFatal(other)
-                        if f.isDefinedAt(other) =>
-                      // Transform other non-fatal errors and put them in the error channel
-                      f(other).flatMap(ZIO.fail(_))
-                    case other =>
-                      // Pass through errors not matching the partial function
-                      ZIO.fail(other)
-                  }
-                }
-              }
+        val run = runRoutes(routes)
+        singleRoute { request =>
+          run(request).catchAll {
+            // Endpoint errors are part of the service contract: they stay as
+            // they are so that the protocol encodes them.
+            case e @ endpoint.Error(_, _)      => ZIO.fail(e)
+            case other if f.isDefinedAt(other) => f(other).flatMap(ZIO.fail(_))
+            case other                         => ZIO.fail(other)
           }
-
-        // Wrap the handler in a route that matches any path
-        val singleRoute = Route.route(RoutePattern.any)(handler)
-        Routes(singleRoute)
+        }
       }
     }
 
@@ -100,42 +69,21 @@ object ServerEndpointMiddleware {
       def prepare[Alg[_[_, _, _, _, _]]](service: Service[Alg])(
           endpoint: Endpoint[service.Operation, ?, ?, ?, ?, ?]
       ): HttpRoutes => HttpRoutes = routes => {
-        // Create a handler that wraps the routes and observes errors
-        val handler: Handler[
-          Any,
-          Throwable,
-          (zio.http.Path, zio.http.Request),
-          zio.http.Response
-        ] =
-          Handler.fromFunctionZIO {
-            (pathAndRequest: (zio.http.Path, zio.http.Request)) =>
-              val (_, request) = pathAndRequest
-
-              // Absorb errors into defects so we can call runZIO
-              val absolved = routes.handleError(throw _)
-
-              // Run the routes to get the response effect
-              val responseEffect = absolved.runZIO(request)
-
-              // Catch defects and run callback, then re-fail with original error
-              ZIO.scoped {
-                responseEffect.catchAllDefect { defect =>
-                  defect match {
-                    case scala.util.control.NonFatal(e) if f.isDefinedAt(e) =>
-                      // Run the callback effect, then re-fail with original error
-                      f(e).as(ZIO.fail(e)).flatten
-                    case other =>
-                      // Pass through errors not matching the partial function
-                      ZIO.fail(other)
-                  }
-                }
-              }
+        val run = runRoutes(routes)
+        singleRoute { request =>
+          run(request).tapError {
+            case e if f.isDefinedAt(e) => f(e).ignore
+            case _                     => ZIO.unit
           }
-
-        // Wrap the handler in a route that matches any path
-        val singleRoute = Route.route(RoutePattern.any)(handler)
-        Routes(singleRoute)
+        }
       }
     }
+
+  private def singleRoute(handle: SimpleHandler): HttpRoutes =
+    Routes(
+      Route.route(RoutePattern.any)(
+        Handler.fromFunctionZIO[(Path, Request)](in => handle(in._2))
+      )
+    )
 
 }

@@ -3,6 +3,7 @@ package smithy4s.zio.http.internal.builders.server
 import smithy4s.http.HttpUnaryServerRouter
 import smithy4s.kinds.FunctorAlgebra
 import smithy4s.zio.http.internal.{
+  runRoutes,
   tagRequest,
   toSmithy4sHttpMethod,
   toSmithy4sHttpUri,
@@ -195,12 +196,8 @@ class RouterBuilder[
 
   val bijection: Bijection[HttpRoutes, SimpleHandler] =
     new Bijection[HttpRoutes, SimpleHandler] {
-      override def to(httpRoutes: HttpRoutes): SimpleHandler = {
-        val absolved = httpRoutes.handleError(throw _)
-        (
-            (req: Request) => ZIO.scoped(absolved.runZIO(req))
-        ).asInstanceOf[SimpleHandler]
-      }
+      override def to(httpRoutes: HttpRoutes): SimpleHandler =
+        runRoutes(httpRoutes)
 
       override def from(b: SimpleHandler): HttpRoutes = {
         val handler: Handler[Any, Throwable, (Path, Request), Response] =
