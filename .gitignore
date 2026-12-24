@@ -21,5 +21,8 @@ tags
 metals.sbt
 .vscode
 
+# macOS
+.DS_Store
+
 # npm
 node_modules/

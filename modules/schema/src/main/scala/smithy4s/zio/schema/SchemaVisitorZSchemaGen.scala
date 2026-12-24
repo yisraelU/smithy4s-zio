@@ -191,7 +191,7 @@ final class SchemaVisitorZSchemaGen(
       val (tag, dynValue) = tagged
 
       def decodeAlt[A](alt: Alt[U, A]): scala.util.Either[String, U] = {
-        // Map lookup - O(log n), uses pre-compiled schema
+        // Uses the pre-compiled schema
         val schema = altSchemas(tag).asInstanceOf[ZSchema[A]]
         dynValue.toTypedValue(schema) match {
           case Left(error) =>
@@ -202,7 +202,6 @@ final class SchemaVisitorZSchemaGen(
         }
       }
 
-      // Map lookup - O(log n)
       alternatives.find(_.label == tag) match {
         case Some(alt) => decodeAlt(alt)
         case None      => Left(s"Unknown union alternative: $tag")

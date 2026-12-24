@@ -3,6 +3,7 @@ package smithy4s.zio.http.internal.builders.server
 import smithy4s.http.{HttpEndpoint, HttpUnaryServerRouter, PathSegment}
 import smithy4s.kinds.FunctorAlgebra
 import smithy4s.zio.http.internal.{
+  ProtocolErrors,
   fromSmithy4sHttpMethod,
   runRoutes,
   tagRequest,
@@ -116,12 +117,7 @@ class RouterBuilder[
   def make: Either[UnsupportedProtocolError, HttpRoutes] =
     checkProtocol(service, protocolTag).left
       .map { error =>
-        enrichProtocolError(
-          error,
-          service.id.name,
-          protocolTag.id,
-          isClient = false
-        )
+        ProtocolErrors.enrich(error, service, protocolTag, isClient = false)
       }
       // Making sure the router is evaluated lazily, so that all the compilation inside it
       // doesn't happen in case of a missing protocol
@@ -195,46 +191,6 @@ class RouterBuilder[
     // A greedy label takes the rest of the path, including what follows it
     if (greedy.isEmpty) prefix
     else append(prefix, PathCodec.trailing.transform(_ => ())(_ => Path.empty))
-  }
-
-  private def enrichProtocolError(
-      original: UnsupportedProtocolError,
-      serviceName: String,
-      expectedProtocol: smithy4s.ShapeId,
-      isClient: Boolean
-  ): UnsupportedProtocolError = {
-    val componentType = if (isClient) "client" else "server"
-    val enrichedMessage =
-      s"""
-         |━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-         |❌ Protocol Mismatch: Cannot build $componentType for service '$serviceName'
-         |━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-         |
-         |Expected protocol: ${expectedProtocol.show}
-         |
-         |${original.getMessage}
-         |
-         |💡 How to fix:
-         |  1. Add the protocol annotation to your Smithy service:
-         |
-         |     use ${expectedProtocol.namespace}#${expectedProtocol.name}
-         |
-         |     @${expectedProtocol.name}
-         |     service $serviceName {
-         |       version: "1.0.0"
-         |       operations: [YourOperations]
-         |     }
-         |
-         |  2. Or use a different builder that matches your service's actual protocol
-         |
-         |📚 Docs: https://yisraelu.github.io/smithy4s-zio/
-         |━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-         |""".stripMargin
-
-    // Create a new exception with enriched message in the cause
-    val enriched = new UnsupportedProtocolError(service, protocolTag)
-    enriched.initCause(new Exception(enrichedMessage, original))
-    enriched
   }
 
   def lift: IO[UnsupportedProtocolError, HttpRoutes] = ZIO.fromEither(make)

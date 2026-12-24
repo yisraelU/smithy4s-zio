@@ -128,7 +128,7 @@ lazy val docs = projectMatrix
 lazy val scenarios = (projectMatrix in file("modules/test-scenarios"))
   .jvmPlatform(Seq(Scala213))
   .settings(
-    name := s"$projectPrefix-tests",
+    name := s"$projectPrefix-scenarios",
     libraryDependencies ++= {
       Seq(
         Dependencies.Smithy4s.core.value
@@ -144,7 +144,7 @@ lazy val examples = (projectMatrix in file("modules/examples"))
   .jvmPlatform(Seq(Scala213))
   .settings(
     name := s"$projectPrefix-examples",
-    fork / run := true,
+    run / fork := true,
     libraryDependencies ++= Seq(
       Dependencies.Smithy4s.http4s.value,
       Dependencies.Http4s.emberServer.value,
@@ -224,7 +224,7 @@ def dumpModel(config: Configuration): Def.Initialize[Task[Seq[File]]] =
     val cp = (if (transforms.isEmpty) dumpModelCp
               else dumpModelCp ++ modelTransformersCp)
       .map(_.getAbsolutePath())
-      .mkString(":")
+      .mkString(File.pathSeparator)
 
     import sjsonnew._
     import BasicJsonProtocol._

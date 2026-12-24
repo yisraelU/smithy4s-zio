@@ -1,6 +1,6 @@
 package smithy4s.zio.schema
 
-import smithy4s.{Blob, Document, Timestamp}
+import smithy4s.{Blob, Timestamp}
 import smithy4s.json.Json
 import smithy4s.kinds.PolyFunction
 import smithy4s.schema.Primitive
