@@ -3,7 +3,7 @@ import smithy4s.codegen.Smithy4sCodegenPlugin.autoImport.smithy4sVersion
 
 object Dependencies {
   object Http4s {
-    val http4sVersion = Def.setting("0.23.33")
+    val http4sVersion = Def.setting("0.23.39")
 
     val circe: Def.Initialize[ModuleID] =
       Def.setting("org.http4s" %% "http4s-circe" % http4sVersion.value)
@@ -19,7 +19,7 @@ object Dependencies {
   }
   object Fs2Data {
     val xml: Def.Initialize[ModuleID] =
-      Def.setting("org.gnieh" %% "fs2-data-xml" % "1.12.0")
+      Def.setting("org.gnieh" %% "fs2-data-xml" % "1.15.1")
   }
   object LiHaoyi {
     val sourcecode = "com.lihaoyi" %% "sourcecode" % "0.4.2"
@@ -27,7 +27,7 @@ object Dependencies {
   }
 
   object Circe {
-    val version = "0.14.15"
+    val version = "0.14.17"
     val core = "io.circe" %% "circe-core" % version
     val parser = "io.circe" %% "circe-parser" % version
   }
@@ -58,7 +58,7 @@ object Dependencies {
   }
 
   object Smithy {
-    val smithyVersion = "1.61.0"
+    val smithyVersion = "1.75.1"
     val org = "software.amazon.smithy"
     val testTraits = org % "smithy-protocol-test-traits" % smithyVersion
     val model = org % "smithy-model" % smithyVersion
@@ -70,21 +70,21 @@ object Dependencies {
 
   val Alloy = new {
     val org = "com.disneystreaming.alloy"
-    val alloyVersion = "0.3.35"
+    val alloyVersion = "0.3.42"
     val core = org % "alloy-core" % alloyVersion
     val openapi = org %% "alloy-openapi" % alloyVersion
     val `protocol-tests` = org % "alloy-protocol-tests" % alloyVersion
   }
 
   object ZIO {
-    val zioVersion = "2.1.24"
-    val schemaVersion = "1.7.6"
+    val zioVersion = "2.1.28"
+    val schemaVersion = "1.8.7"
     val core = "dev.zio" %% "zio" % zioVersion
 
     val http = "dev.zio" %% "zio-http" % "3.10.0"
-    val prelude = "dev.zio" %% "zio-prelude" % "1.0.0-RC45"
+    val prelude = "dev.zio" %% "zio-prelude" % "1.0.0-RC49"
     val schema = "dev.zio" %% "zio-schema" % schemaVersion
-    val catsInterop = "dev.zio" %% "zio-interop-cats" % "23.1.0.13"
+    val catsInterop = "dev.zio" %% "zio-interop-cats" % "23.1.0.15"
     val test = "dev.zio" %% "zio-test" % zioVersion
     val testSbt = "dev.zio" %% "zio-test-sbt" % zioVersion % Test
     val testMagnolia = "dev.zio" %% "zio-test-magnolia" % zioVersion % Test

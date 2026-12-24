@@ -21,7 +21,7 @@ pull_request_rules:
       - or:
           - author=scala-steward
           - author=scala-steward-dev
-      - status-success=Test (ubuntu-22.04, 2.13, temurin@11)
+      - check-success=Test (ubuntu-22.04, 2.13, temurin@11)
     actions:
       merge:
         method: merge
