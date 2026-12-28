@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+  
+  <head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="generator" content="Typelevel Laika + Helium Theme" />
+  <title>ZIO Schema</title>
+  
+  <meta name="author" content="Yisrael Union"/>
+  
+  
+  <meta name="description" content="ZIO bindings for Smithy4s"/>
+  
+  
+  
+  
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:400,700">
+  
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Fira+Mono:500">
+  
+  <link rel="stylesheet" type="text/css" href="helium/site/icofont.min.css" />
+    <link rel="stylesheet" type="text/css" href="helium/site/laika-helium.css" />
+  <script src="helium/site/laika-helium.js"></script>
+  
+  
+  <script> /* for avoiding page load transitions */ </script>
+</head>
+
+  <body>
+
+    <header id="top-bar" class="light-default dark-default">
+
+  <div class="row">
+    <a id="nav-icon">
+      <i class="icofont-laika navigationMenu" title="Navigation">&#xefa2;</i>
+    </a>
+    
+    
+  </div>
+
+  <a class="icon-link glyph-link" href="index.html"><i class="icofont-laika home" title="Home">&#xef47;</i></a>
+
+  <div class="row links">
+    
+    <a class="icon-link svg-link" href="https://github.com/yisraelU/smithy4s-zio"><span class="github" title="Source Code"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M49.995,1c-27.609,-0 -49.995,22.386 -49.995,50.002c-0,22.09 14.325,40.83 34.194,47.444c2.501,0.458 3.413,-1.086 3.413,-2.412c0,-1.185 -0.043,-4.331 -0.067,-8.503c-13.908,3.021 -16.843,-6.704 -16.843,-6.704c-2.274,-5.773 -5.552,-7.311 -5.552,-7.311c-4.54,-3.103 0.344,-3.042 0.344,-3.042c5.018,0.356 7.658,5.154 7.658,5.154c4.46,7.64 11.704,5.433 14.552,4.156c0.454,-3.232 1.744,-5.436 3.174,-6.685c-11.102,-1.262 -22.775,-5.553 -22.775,-24.713c-0,-5.457 1.949,-9.92 5.147,-13.416c-0.516,-1.265 -2.231,-6.348 0.488,-13.233c0,0 4.199,-1.344 13.751,5.126c3.988,-1.108 8.266,-1.663 12.518,-1.682c4.245,0.019 8.523,0.574 12.517,1.682c9.546,-6.47 13.736,-5.126 13.736,-5.126c2.728,6.885 1.013,11.968 0.497,13.233c3.204,3.496 5.141,7.959 5.141,13.416c0,19.209 -11.691,23.436 -22.83,24.673c1.795,1.544 3.394,4.595 3.394,9.26c0,6.682 -0.061,12.076 -0.061,13.715c0,1.338 0.899,2.894 3.438,2.406c19.853,-6.627 34.166,-25.354 34.166,-47.438c-0,-27.616 -22.389,-50.002 -50.005,-50.002"/>
+  </g>
+</svg></span></a>
+    
+  </div>  
+
+</header>
+    
+    <nav id="sidebar">
+
+  <div class="row">
+    
+    <a class="icon-link svg-link" href="https://github.com/yisraelU/smithy4s-zio"><span class="github" title="Source Code"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M49.995,1c-27.609,-0 -49.995,22.386 -49.995,50.002c-0,22.09 14.325,40.83 34.194,47.444c2.501,0.458 3.413,-1.086 3.413,-2.412c0,-1.185 -0.043,-4.331 -0.067,-8.503c-13.908,3.021 -16.843,-6.704 -16.843,-6.704c-2.274,-5.773 -5.552,-7.311 -5.552,-7.311c-4.54,-3.103 0.344,-3.042 0.344,-3.042c5.018,0.356 7.658,5.154 7.658,5.154c4.46,7.64 11.704,5.433 14.552,4.156c0.454,-3.232 1.744,-5.436 3.174,-6.685c-11.102,-1.262 -22.775,-5.553 -22.775,-24.713c-0,-5.457 1.949,-9.92 5.147,-13.416c-0.516,-1.265 -2.231,-6.348 0.488,-13.233c0,0 4.199,-1.344 13.751,5.126c3.988,-1.108 8.266,-1.663 12.518,-1.682c4.245,0.019 8.523,0.574 12.517,1.682c9.546,-6.47 13.736,-5.126 13.736,-5.126c2.728,6.885 1.013,11.968 0.497,13.233c3.204,3.496 5.141,7.959 5.141,13.416c0,19.209 -11.691,23.436 -22.83,24.673c1.795,1.544 3.394,4.595 3.394,9.26c0,6.682 -0.061,12.076 -0.061,13.715c0,1.338 0.899,2.894 3.438,2.406c19.853,-6.627 34.166,-25.354 34.166,-47.438c-0,-27.616 -22.389,-50.002 -50.005,-50.002"/>
+  </g>
+</svg></span></a>
+    
+  </div>
+
+  <ul class="nav-list">
+    <li class="level1 nav-leaf"><a href="quickstart.html">Quickstart</a></li>
+    <li class="level1 nav-leaf"><a href="server.html">HTTP server</a></li>
+    <li class="level1 nav-leaf"><a href="client.html">HTTP client</a></li>
+    <li class="level1 active nav-leaf"><a href="#">ZIO Schema</a></li>
+    <li class="level1 nav-leaf"><a href="zio-prelude.html">ZIO Prelude</a></li>
+  </ul>
+
+</nav>
+
+    <div id="container">
+
+      
+<nav id="page-nav">
+  <p class="header"><a href="#">ZIO Schema</a></p>
+
+  <ul class="nav-list">
+    <li class="level1 nav-leaf"><a href="#setup">Setup</a></li>
+    <li class="level1 nav-leaf"><a href="#converting-a-schema">Converting a schema</a></li>
+    <li class="level1 nav-leaf"><a href="#using-the-codecs">Using the codecs</a></li>
+    <li class="level1 nav-leaf"><a href="#supported-shapes">Supported shapes</a></li>
+    <li class="level1 nav-leaf"><a href="#how-shapes-are-represented">How shapes are represented</a></li>
+  </ul>
+
+  <p class="footer"></p>
+</nav>
+
+
+      <main class="content">
+
+        <h1 id="zio-schema" class="title">ZIO Schema</h1>
+        <p>The <code>smithy4s-zio-schema</code> module converts a Smithy4s <code>Schema</code> into a <a href="https://zio.dev/zio-schema/">ZIO Schema</a> <code>Schema</code>. Once a generated type has a ZIO Schema, you can use it with the ZIO Schema codecs (JSON, Protobuf, Avro, Thrift, MessagePack) and with the rest of that ecosystem.</p>
+        
+        <h2 id="setup" class="section"><a class="anchor-link left" href="#setup"><i class="icofont-laika link">&#xef71;</i></a>Setup</h2>
+        <p>Add the module, plus the ZIO Schema codecs you want to use:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
+  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-schema&quot;</span><span> % </span><span class="string-literal">&quot;0.0.12&quot;</span><span>,
+  </span><span class="string-literal">&quot;dev.zio&quot;</span><span>            %% </span><span class="string-literal">&quot;zio-schema-json&quot;</span><span>     % </span><span class="string-literal">&quot;1.9.2&quot;</span><span>,
+  </span><span class="string-literal">&quot;dev.zio&quot;</span><span>            %% </span><span class="string-literal">&quot;zio-schema-protobuf&quot;</span><span> % </span><span class="string-literal">&quot;1.9.2&quot;</span><span>
+)</span></code></pre>
+        
+        <h2 id="converting-a-schema" class="section"><a class="anchor-link left" href="#converting-a-schema"><i class="icofont-laika link">&#xef71;</i></a>Converting a schema</h2>
+        <p>Importing <code>smithy4s.zio.schema._</code> adds a <code>toZSchema</code> method to every Smithy4s schema. Every type generated by Smithy4s has its schema on its companion object. The examples use the <code>Greeting</code> structure from the <a href="quickstart.html">Quickstart</a>:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">example</span><span>.</span><span class="identifier">hello</span><span>.</span><span class="type-name">Greeting</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">smithy4s</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="identifier">schema</span><span>.</span><span class="identifier">_</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.</span><span class="identifier">schema</span><span>.{</span><span class="type-name">Schema</span><span> =&gt; </span><span class="type-name">ZSchema</span><span>}
+
+</span><span class="keyword">implicit</span><span> </span><span class="keyword">val</span><span> </span><span class="identifier">greetingSchema</span><span>: </span><span class="type-name">ZSchema</span><span>[</span><span class="type-name">Greeting</span><span>] = </span><span class="type-name">Greeting</span><span>.</span><span class="identifier">schema</span><span>.</span><span class="identifier">toZSchema</span></code></pre>
+        <p>The conversion runs each time <code>toZSchema</code> is called, so store the result in a <code>val</code> and reuse it.</p>
+        
+        <h2 id="using-the-codecs" class="section"><a class="anchor-link left" href="#using-the-codecs"><i class="icofont-laika link">&#xef71;</i></a>Using the codecs</h2>
+        <p>With a ZIO Schema in scope, derive a codec in the usual ZIO Schema way. Here the Protobuf codec round-trips a value:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.</span><span class="identifier">schema</span><span>.</span><span class="identifier">codec</span><span>.</span><span class="type-name">ProtobufCodec</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">protobufCodec</span><span> = </span><span class="type-name">ProtobufCodec</span><span>.</span><span class="identifier">protobufCodec</span><span>[</span><span class="type-name">Greeting</span><span>]
+</span><span class="keyword">val</span><span> </span><span class="identifier">greeting</span><span>      = </span><span class="type-name">Greeting</span><span>(</span><span class="string-literal">&quot;Hello Sam!&quot;</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">bytes</span><span>         = </span><span class="identifier">protobufCodec</span><span>.</span><span class="identifier">encode</span><span>(</span><span class="identifier">greeting</span><span>)</span></code></pre>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">bytes</span><span>.</span><span class="identifier">size</span><span>
+</span><span class="comment">// res0: Int = 12
+</span><span class="identifier">protobufCodec</span><span>.</span><span class="identifier">decode</span><span>(</span><span class="identifier">bytes</span><span>)
+</span><span class="comment">// res1: Either[zio.schema.codec.DecodeError, Greeting] = Right(
+//   value = Greeting(message = &quot;Hello Sam!&quot;)
+// )</span></code></pre>
+        <p>The JSON codec works the same way:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.</span><span class="identifier">schema</span><span>.</span><span class="identifier">codec</span><span>.</span><span class="type-name">JsonCodec</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">jsonCodec</span><span> = </span><span class="type-name">JsonCodec</span><span>.</span><span class="identifier">schemaBasedBinaryCodec</span><span>[</span><span class="type-name">Greeting</span><span>]
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">json</span><span>    = </span><span class="identifier">jsonCodec</span><span>.</span><span class="identifier">encode</span><span>(</span><span class="identifier">greeting</span><span>) </span><span class="comment">// {&quot;message&quot;:&quot;Hello Sam!&quot;}
+</span><span class="keyword">val</span><span> </span><span class="identifier">decoded</span><span> = </span><span class="identifier">jsonCodec</span><span>.</span><span class="identifier">decode</span><span>(</span><span class="identifier">json</span><span>)     </span><span class="comment">// Right(Greeting(&quot;Hello Sam!&quot;))</span></code></pre>
+        <p><code>zio-schema-json</code> 1.9.2 depends on a <code>zio-json</code> release that requires Java 17 or later.</p>
+        <p>A longer example, covering collections and schema introspection, is in <a href="https://github.com/yisraelU/smithy4s-zio/blob/main/modules/examples/src/main/scala/smithy4s/zio/examples/zschema/ZSchemaExample.scala">ZSchemaExample.scala</a>. Run it with:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span>sbt </span><span class="string-literal">&quot;examples/runMain smithy4s.zio.examples.zschema.ZSchemaExample&quot;</span></code></pre>
+        
+        <h2 id="supported-shapes" class="section"><a class="anchor-link left" href="#supported-shapes"><i class="icofont-laika link">&#xef71;</i></a>Supported shapes</h2>
+        <p>The conversion covers every kind of Smithy4s schema:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Smithy4s schema</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Primitives</td>
+              <td>Numbers, strings, booleans, plus <code>Blob</code>, <code>Timestamp</code> and <code>Document</code></td>
+            </tr>
+            <tr>
+              <td>Collections</td>
+              <td><code>List</code>, <code>Set</code>, <code>Vector</code>, <code>IndexedSeq</code></td>
+            </tr>
+            <tr>
+              <td>Maps</td>
+              <td><code>Map[K, V]</code></td>
+            </tr>
+            <tr>
+              <td>Structures</td>
+              <td>Any number of fields, required or optional</td>
+            </tr>
+            <tr>
+              <td>Unions</td>
+              <td>Encoded as a sum type</td>
+            </tr>
+            <tr>
+              <td>Enumerations</td>
+              <td>String and int enums</td>
+            </tr>
+            <tr>
+              <td>Newtypes and refinements</td>
+              <td>Bijections and constrained types</td>
+            </tr>
+            <tr>
+              <td>Recursive shapes</td>
+              <td>Schemas that refer to themselves</td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <h2 id="how-shapes-are-represented" class="section"><a class="anchor-link left" href="#how-shapes-are-represented"><i class="icofont-laika link">&#xef71;</i></a>How shapes are represented</h2>
+        <ul>
+          <li><strong>Structures</strong> become a ZIO Schema <code>GenericRecord</code>, transformed to and from your case class.</li>
+          <li><strong>Unions</strong> become a ZIO Schema <code>Enum</code> with one case per member, named after the member&#39;s label. Codecs encode them as a sum type, for example <code>{&quot;intValue&quot;: 1}</code> in JSON.</li>
+        </ul>
+        <p>A structure does not appear as a ZIO Schema <code>CaseClass</code>. Code that inspects the shape of the ZIO Schema, rather than encoding and decoding with it, sees the generic record.</p>
+
+        
+<hr class="footer-rule"/>
+<footer>
+  Site generated by <a href="https://typelevel.org/Laika/">Laika</a> with the Helium theme.
+</footer>
+
+
+      </main>
+
+    </div>
+
+  </body>
+
+</html>
