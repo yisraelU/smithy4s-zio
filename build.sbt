@@ -11,9 +11,11 @@ Global / onChangedBuildSource := ReloadOnSourceChanges
 
 val Scala213 = "2.13.18"
 
-val Scala3 = "3.7.4"
+val Scala3 = "3.9.0"
 val latest2ScalaVersions = List(Scala213, Scala3)
 ThisBuild / scalaVersion := Scala213 // the default Scala
+// Scala 3.9 and the scalafix runtime both need at least Java 17.
+ThisBuild / githubWorkflowJavaVersions := Seq(JavaSpec.temurin("17"))
 
 addCommandAlias(
   "lint",
@@ -36,7 +38,6 @@ lazy val allModules = Seq(
   schema,
   http,
   examples,
-  shared,
   scenarios,
   `compliance-tests`,
   `codegen-cli`,
@@ -49,7 +50,9 @@ lazy val `codegen-cli` = (projectMatrix in file("modules/codegen-cli"))
   .settings(
     name := s"$projectPrefix-cli",
     libraryDependencies ++= Seq(
-      Dependencies.Smithy4s.`codegen-cli`.value
+      Dependencies.Smithy4s.`codegen-cli`.value,
+      // The model dump loads alloy's traits, which need at least this Smithy version.
+      Dependencies.Smithy.model
     )
   )
   .enablePlugins(NoPublishPlugin)
@@ -61,8 +64,7 @@ lazy val prelude = (projectMatrix in file("modules/prelude"))
     libraryDependencies ++= Seq(
       Dependencies.Smithy4s.core.value,
       Dependencies.ZIO.prelude,
-      Dependencies.ZIO.schema,
-      Dependencies.ZIO.test,
+      Dependencies.ZIO.test % Test,
       Dependencies.ZIO.testSbt,
       Dependencies.ZIO.testMagnolia
     ),
@@ -75,8 +77,10 @@ lazy val schema = (projectMatrix in file("modules/schema"))
     name := s"$projectPrefix-schema",
     libraryDependencies ++= Seq(
       Dependencies.Smithy4s.core.value,
+      Dependencies.Smithy4s.json.value,
       Dependencies.ZIO.schema,
-      Dependencies.ZIO.test,
+      "dev.zio" %% "zio-schema-json" % Dependencies.ZIO.schemaVersion % Test,
+      Dependencies.ZIO.test % Test,
       Dependencies.ZIO.testSbt,
       Dependencies.ZIO.testMagnolia
     ),
@@ -106,12 +110,10 @@ lazy val `compliance-tests` =
       Compile / smithy4sAllowedNamespaces := List("smithy.test"),
       testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework")
     )
-    .dependsOn(shared)
     .enablePlugins(Smithy4sCodegenPlugin, NoPublishPlugin)
 
 lazy val http = (projectMatrix in file("modules/http"))
   .jvmPlatform(latest2ScalaVersions)
-  .dependsOn(shared)
   .settings(
     name := s"$projectPrefix-http",
     libraryDependencies ++= Seq(
@@ -121,15 +123,6 @@ lazy val http = (projectMatrix in file("modules/http"))
     )
   )
   .enablePlugins(ScalafixPlugin)
-
-lazy val shared = (projectMatrix in file("modules/shared"))
-  .jvmPlatform(latest2ScalaVersions)
-  .settings(
-    name := s"$projectPrefix-shared",
-    Compile / smithy4sAllowedNamespaces := List("smithy.test"),
-    testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework")
-  )
-  .enablePlugins(NoPublishPlugin)
 
 lazy val docs = projectMatrix
   .in(file("site"))
@@ -146,7 +139,7 @@ lazy val docs = projectMatrix
 lazy val scenarios = (projectMatrix in file("modules/test-scenarios"))
   .jvmPlatform(Seq(Scala213))
   .settings(
-    name := s"$projectPrefix-tests",
+    name := s"$projectPrefix-scenarios",
     libraryDependencies ++= {
       Seq(
         Dependencies.Smithy4s.core.value
@@ -162,7 +155,7 @@ lazy val examples = (projectMatrix in file("modules/examples"))
   .jvmPlatform(Seq(Scala213))
   .settings(
     name := s"$projectPrefix-examples",
-    fork / run := true,
+    run / fork := true,
     libraryDependencies ++= Seq(
       Dependencies.Smithy4s.http4s.value,
       Dependencies.Http4s.emberServer.value,
@@ -242,7 +235,7 @@ def dumpModel(config: Configuration): Def.Initialize[Task[Seq[File]]] =
     val cp = (if (transforms.isEmpty) dumpModelCp
               else dumpModelCp ++ modelTransformersCp)
       .map(_.getAbsolutePath())
-      .mkString(":")
+      .mkString(File.pathSeparator)
 
     import sjsonnew._
     import BasicJsonProtocol._

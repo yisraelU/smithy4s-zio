@@ -17,9 +17,7 @@ object HeadRequestOutput extends ShapeTag.Companion[HeadRequestOutput] {
   // constructor using the original order from the spec
   private def make(test: String): HeadRequestOutput = HeadRequestOutput(test)
 
-  implicit val schema: Schema[HeadRequestOutput] = struct(
-    string
-      .required[HeadRequestOutput]("test", _.test)
-      .addHints(smithy.api.HttpHeader("Test"))
+  implicit val schema: Schema[HeadRequestOutput] = struct[HeadRequestOutput](
+    string.required[HeadRequestOutput]("test", _.test).addHints(smithy.api.HttpHeader("Test")),
   )(make).withId(id).addHints(hints)
 }

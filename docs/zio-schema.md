@@ -65,7 +65,7 @@ The conversion covers every kind of Smithy4s schema:
 | Collections | `List`, `Set`, `Vector`, `IndexedSeq` |
 | Maps | `Map[K, V]` |
 | Structures | Any number of fields, required or optional |
-| Unions | See the note below |
+| Unions | Encoded as a sum type |
 | Enumerations | String and int enums |
 | Newtypes and refinements | Bijections and constrained types |
 | Recursive shapes | Schemas that refer to themselves |
@@ -73,6 +73,6 @@ The conversion covers every kind of Smithy4s schema:
 ## How shapes are represented
 
 - **Structures** become a ZIO Schema `GenericRecord`, transformed to and from your case class.
-- **Unions** become a pair of the member's tag and its value as a ZIO Schema `DynamicValue`, transformed to and from your sealed trait.
+- **Unions** become a ZIO Schema `Enum` with one case per member, named after the member's label. Codecs encode them as a sum type, for example `{"intValue": 1}` in JSON.
 
-Because of this, a structure or union does not appear as a ZIO Schema `CaseClass` or `Enum`. Code that inspects the shape of the ZIO Schema, rather than encoding and decoding with it, sees the generic representation.
+A structure does not appear as a ZIO Schema `CaseClass`. Code that inspects the shape of the ZIO Schema, rather than encoding and decoding with it, sees the generic record.

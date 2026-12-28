@@ -9,10 +9,10 @@ Pass the generated service to `SimpleRestJsonBuilder`, give it a ZIO Http `Clien
 ```scala mdoc:silent
 import example.hello._
 import smithy4s.zio.http._
-import zio.ZIO
+import zio.{Task, ZIO}
 import zio.http.{Client, URL}
 
-val helloClient: ZIO[Client, Throwable, HelloWorldService[ResourcefulTask]] =
+val helloClient: ZIO[Client, Throwable, HelloWorldService[Task]] =
   for {
     url    <- ZIO.fromEither(URL.decode("https://api.example.com"))
     client <- ZIO.service[Client]
@@ -25,18 +25,14 @@ val helloClient: ZIO[Client, Throwable, HelloWorldService[ResourcefulTask]] =
 
 ## Calling operations
 
-The client's operations return `ResourcefulTask[A]`, an alias for `ZIO[Scope, Throwable, A]`. Each call needs a `Scope`, which bounds the lifetime of the underlying HTTP request:
+The client's operations return `Task[A]`. Each call reads its response in full and releases the connection before it completes, so there is no `Scope` to manage:
 
 ```scala mdoc:compile-only
-import zio.Scope
-
 val greeting =
   helloClient
     .flatMap(_.hello("Sam", Some("New York City")))
-    .provide(Client.default, Scope.default)
+    .provide(Client.default)
 ```
-
-To scope a single call, wrap it in `ZIO.scoped`.
 
 ## Middleware
 

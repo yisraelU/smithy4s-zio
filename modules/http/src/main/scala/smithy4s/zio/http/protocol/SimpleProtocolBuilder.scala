@@ -117,8 +117,6 @@ abstract class SimpleProtocolBuilder[P](
 
     def routes(
         impl: FunctorAlgebra[Alg, Task]
-    )(implicit
-        service: smithy4s.Service[Alg]
     ): RouterBuilder[Alg, P] = {
       new RouterBuilder[Alg, P](
         protocolTag,

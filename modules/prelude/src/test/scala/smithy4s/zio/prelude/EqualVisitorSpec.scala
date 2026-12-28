@@ -14,7 +14,7 @@ object EqualVisitorSpec extends zio.test.ZIOSpecDefault {
 
   def visitor[A]: Schema[A] => Equal[A] = SchemaVisitorEqual.fromSchema(_)
 
-  override def spec: Spec[TestEnvironment with Scope, Any] = {
+  override def spec: Spec[TestEnvironment & Scope, Any] = {
     suite("EqualVisitorSpec")(
       test("int") {
         val schema: Schema[Int] = int
@@ -95,6 +95,13 @@ object EqualVisitorSpec extends zio.test.ZIOSpecDefault {
         val foo1 = getTimestamp(now.plusSeconds(1))
         val eq = visitor(schema)
         assertTrue(eq.equal(foo, foo), eq.notEqual(foo, foo1))
+      },
+      test("timestamps differing only in nanoseconds are not equal") {
+        val eq = visitor(timestamp)
+        val hash = SchemaVisitorHash.fromSchema(timestamp)
+        val t0 = Timestamp(1000L, 0)
+        val t1 = Timestamp(1000L, 5)
+        assertTrue(eq.notEqual(t0, t1), hash.notEqual(t0, t1))
       },
       test("list") {
         case class Foo(foos: List[Int])

@@ -2,7 +2,7 @@
 
 Smithy4s-ZIO is a set of small libraries that connect [Smithy4s](https://disneystreaming.github.io/smithy4s/) to the ZIO ecosystem. You describe your API in [Smithy](https://smithy.io/), Smithy4s generates the Scala code, and these modules let you serve it, call it, and work with the generated types using ZIO libraries.
 
-The project is still in the `0.0.x` series, so the API can change between releases.
+The project has not reached `1.0`, so the API can change between releases.
 
 ## Modules
 
@@ -10,7 +10,7 @@ The project is still in the `0.0.x` series, so the API can change between releas
 |--------|-----------------|-------------------|
 | `smithy4s-zio-http` | [ZIO Http](https://zio.dev/zio-http/) | Servers and clients for the [`alloy#simpleRestJson`](https://github.com/disneystreaming/alloy) protocol |
 | `smithy4s-zio-schema` | [ZIO Schema](https://zio.dev/zio-schema/) | Conversion from a Smithy4s `Schema` to a ZIO `Schema`, which opens up the ZIO Schema codecs (JSON, Protobuf, Avro, Thrift, MessagePack) |
-| `smithy4s-zio-prelude` | [ZIO Prelude](https://zio.dev/zio-prelude/) | Derivation of `Debug`, `Equal` and `Hash` instances from Smithy4s schemas |
+| `smithy4s-zio-prelude` | [ZIO Prelude](https://zio.dev/zio-prelude/) | Derivation of `Debug`, `Equal`, `Hash` and `Ord` instances from Smithy4s schemas |
 
 ## Installation
 
@@ -37,7 +37,7 @@ These pages assume you already know Smithy and Smithy4s. For the core concepts, 
 
 ## Protocol compliance
 
-The HTTP module implements the `alloy#simpleRestJson` protocol and is tested with the [Smithy HTTP protocol compliance tests](https://smithy.io/2.0/additional-specs/http-protocol-compliance-tests.html). To read more about what a protocol means in this context, see [What is a protocol](https://disneystreaming.github.io/smithy4s/docs/protocols/definition).
+The HTTP module implements the `alloy#simpleRestJson` protocol and is tested with the [Smithy HTTP protocol compliance tests](https://smithy.io/2.0/additional-specs/http-protocol-compliance-tests.html), for both the client and the server. To read more about what a protocol means in this context, see [What is a protocol](https://disneystreaming.github.io/smithy4s/docs/protocols/definition).
 
 ## Credits
 

@@ -11,9 +11,10 @@ import smithy4s.http.{
   HttpUri as Smithy4sHttpUri,
   HttpUriScheme as Smithy4sHttpUriScheme
 }
-import smithy4s.zio.shared.utils.UrlCodingUtils
 import zio.http.*
-import zio.stream.ZStream
+
+import java.net.{URLDecoder, URLEncoder}
+import java.nio.charset.StandardCharsets
 import zio.{Chunk, IO, Task, ZIO}
 
 package object internal {
@@ -54,23 +55,15 @@ package object internal {
     }
   }
 
-  def fromSmithy4sHttpRequest(req: Smithy4sHttpRequest[Blob]): Request = {
-    val method = fromSmithy4sHttpMethod(req.method)
-    val headers: Headers = toHeaders(req.headers)
-    val updatedHeaders = req.body.size match {
-      case 0             => headers
-      case contentLength =>
-        headers.addHeader("Content-Length", contentLength.toString)
-    }
+  def fromSmithy4sHttpRequest(req: Smithy4sHttpRequest[Blob]): Request =
     Request(
       version = Version.`HTTP/1.1`,
-      method,
+      fromSmithy4sHttpMethod(req.method),
       fromSmithy4sHttpUri(req.uri),
-      updatedHeaders,
-      Body.fromStreamChunked(toStream(req.body)),
+      toHeaders(req.headers),
+      toBody(req.body),
       remoteAddress = Option.empty
     )
-  }
 
   def toSmithy4sHttpUri(
       url: URL,
@@ -99,51 +92,30 @@ package object internal {
       uriScheme,
       url.host.getOrElse("localhost"),
       url.port,
-      url.path.segments
-        .map(UrlCodingUtils.pathDecode),
+      // zio-http has already percent-decoded the path
+      url.path.segments,
       getQueryParams(url),
       pathParams
     )
   }
 
-  private def fromIntNoCustom(statusCode: Int): Status =
-    Status.fromInt(statusCode) match {
-      case Status.Custom(code, reason) =>
-        throw new RuntimeException(
-          s"Invalid status code: $code reason: $reason"
-        )
-      case other => other
-    }
-
-  def fromSmithy4sHttpResponse(res: Smithy4sHttpResponse[Blob]): Response = {
-    val status = fromIntNoCustom(res.statusCode)
-    val headers: Headers = toHeaders(res.headers)
-    val updatedHeaders: Headers = {
-      val contentLength = res.body.size
-      if (contentLength <= 0) headers
-      else headers.addHeader("Content-Length", contentLength.toString)
-    }
+  def fromSmithy4sHttpResponse(res: Smithy4sHttpResponse[Blob]): Response =
     Response(
-      status,
-      headers = updatedHeaders,
-      body = Body.fromStreamChunked(toStream(res.body))
+      Status.fromInt(res.statusCode),
+      headers = toHeaders(res.headers),
+      body = toBody(res.body)
     )
-  }
 
   def toSmithy4sHttpResponse(
       res: Response
   ): IO[Throwable, Smithy4sHttpResponse[Blob]] =
     collectBytes(res.body).map { blob =>
-      val headers = res.headers.headers
-        .map(h => CaseInsensitive(h.headerName) -> Seq(h.renderedValue))
-        .toMap
-      Smithy4sHttpResponse(res.status.code, headers, blob)
+      Smithy4sHttpResponse(res.status.code, getHeaders(res.headers), blob)
     }
 
   private def fromSmithy4sHttpUri(uri: Smithy4sHttpUri): URL = {
-    val path = Path(
-      uri.path.map(UrlCodingUtils.pathEncode).mkString("/")
-    ).addLeadingSlash
+    // zio-http percent-encodes the segments when it writes the request
+    val path = uri.path.foldLeft(Path.root)(_ / _)
     val scheme = uri.scheme match {
       case Smithy4sHttpUriScheme.Https => Scheme.HTTPS
       case _                           => Scheme.HTTP
@@ -164,15 +136,6 @@ package object internal {
       fragment = None
     )
   }
-
-  /**
-   * A vault key that is used to store extracted path-parameters into request during
-   * the routing logic.
-   *
-   * The http path matching logic extracts the relevant segment of the URI in order
-   * to verify that a request corresponds to an endpoint. This information MUST be stored
-   * in the request before any decoding of metadata is attempted, as it'll fail otherwise.
-   */
 
   private[smithy4s] def fromSmithy4sHttpMethod(
       method: HttpMethod
@@ -206,14 +169,12 @@ package object internal {
       }
 
   private def collectBytes(body: Body): Task[Blob] =
-    body.asStream.chunks.runCollect
-      .map(_.flatten)
-      .map(chunk => Blob(chunk.toArray))
+    body.asArray.map(Blob(_))
 
-  private def toStream(
-      blob: Blob
-  ): ZStream[Any, Nothing, Byte] =
-    ZStream.fromChunk(Chunk.fromArray(blob.toArray))
+  // A body of known length, so that it is sent with Content-Length rather
+  // than chunked.
+  private def toBody(blob: Blob): Body =
+    if (blob.isEmpty) Body.empty else Body.fromArray(blob.toArray)
 
   private def toHeaders(mp: Map[CaseInsensitive, Seq[String]]): Headers = {
     Headers {
@@ -232,32 +193,31 @@ package object internal {
 
   private val pathParamsKey: String = "x-smithy4s-path-params"
 
-  private def serializePathParams(pathParams: PathParams): String = {
-    pathParams
-      .map { case (key, value) => s"$key=${UrlCodingUtils.pathEncode(value)}" }
-      .mkString("&")
-  }
+  private def formEncode(s: String): String =
+    URLEncoder.encode(s, StandardCharsets.UTF_8)
 
-  // string is already decoded from URL Encoding , so we need to handle literals which may have been escaped
-  private def deserializePathParams(pathParamsString: String): PathParams = {
+  private def formDecode(s: String): String =
+    URLDecoder.decode(s, StandardCharsets.UTF_8)
+
+  // Keys and values are form-encoded so that neither can contain the
+  // `&` and `=` separators.
+  private def serializePathParams(pathParams: PathParams): String =
+    pathParams
+      .map { case (key, value) => s"${formEncode(key)}=${formEncode(value)}" }
+      .mkString("&")
+
+  private def deserializePathParams(pathParamsString: String): PathParams =
     pathParamsString
       .split("&")
       .filterNot(_.isEmpty)
       .map { param =>
-        {
-          param.split("=", 2) match {
-            case Array(key, value) => key -> UrlCodingUtils.pathDecode(value)
-            case Array(k)          => (k, "")
-            case _                 =>
-              throw new Exception(
-                s"Invalid path params string: $pathParamsString"
-              )
-          }
+        param.split("=", 2) match {
+          case Array(key, value) => formDecode(key) -> formDecode(value)
+          case other             => formDecode(other.head) -> ""
         }
       }
       .toMap
 
-  }
   private def lookupPathParams(req: Request): (Request, Option[PathParams]) = {
     val pathParamsString = req.headers.get(pathParamsKey)
     (
@@ -266,8 +226,10 @@ package object internal {
     )
   }
 
-  def tagRequest(req: Request, pathParams: PathParams): Request = {
-    val serializedPathParams = serializePathParams(pathParams)
-    req.addHeader(Header.Custom(pathParamsKey, serializedPathParams))
-  }
+  // Any header of the same name sent by the client is dropped, so the path
+  // parameters can only come from routing.
+  def tagRequest(req: Request, pathParams: PathParams): Request =
+    req
+      .removeHeader(pathParamsKey)
+      .addHeader(Header.Custom(pathParamsKey, serializePathParams(pathParams)))
 }

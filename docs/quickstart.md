@@ -109,17 +109,17 @@ curl -X POST 'http://localhost:9000/Sam?town=New%20York%20City'
 
 ## Call it from a client
 
-The same generated service definition gives you a client. Each call needs a `Scope`, because the underlying ZIO Http request is scoped:
+The same generated service definition gives you a client whose operations return a plain `Task`:
 
 ```scala mdoc:compile-only
 import example.hello._
 import smithy4s.zio.http._
 import zio.http.{Client, URL}
-import zio.{Scope, ZIO, ZIOAppDefault}
+import zio.{Task, ZIO, ZIOAppDefault}
 
 object ClientMain extends ZIOAppDefault {
 
-  private val helloWorldClient: ZIO[Client, Throwable, HelloWorldService[ResourcefulTask]] =
+  private val helloWorldClient: ZIO[Client, Throwable, HelloWorldService[Task]] =
     for {
       url    <- ZIO.fromEither(URL.decode("http://localhost:9000"))
       client <- ZIO.service[Client]
@@ -133,7 +133,7 @@ object ClientMain extends ZIOAppDefault {
       _        <- zio.Console.printLine(greeting.message)
     } yield ()
 
-  override def run = program.provide(Client.default, Scope.default)
+  override def run = program.provide(Client.default)
 }
 ```
 

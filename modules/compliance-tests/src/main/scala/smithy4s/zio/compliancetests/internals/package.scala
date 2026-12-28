@@ -109,8 +109,8 @@ package object internals {
       headers: Headers
   ): Map[CharSequence, CharSequence] = {
     def append(
-        acc: Map[CharSequence, List[CharSequence]],
-        key: CharSequence,
+        acc: Map[String, List[CharSequence]],
+        key: String,
         newValue: CharSequence
     ) = {
 
@@ -122,14 +122,15 @@ package object internals {
 
     val multimap =
       headers.headers.iterator.foldLeft(
-        Map.empty[CharSequence, List[CharSequence]]
+        Map.empty[String, List[CharSequence]]
       ) { case (acc, header) =>
-        acc + append(acc, header.headerName, header.renderedValue)
+        val key = header.headerName.toString.toLowerCase
+        acc + append(acc, key, header.renderedValue)
       }
     multimap.collect {
-      case (key, value :: Nil)              => (key, value)
+      case (key, value :: Nil)              => (key: CharSequence, value)
       case (key, values) if values.size > 1 =>
-        (key, values.map(escape).mkString(", "))
+        (key: CharSequence, values.map(escape).mkString(", "))
     }
 
   }

@@ -7,6 +7,7 @@ The `smithy4s-zio-prelude` module derives [ZIO Prelude](https://zio.dev/zio-prel
 | `Debug` | `SchemaVisitorDebug` |
 | `Equal` | `SchemaVisitorEqual` |
 | `Hash` | `SchemaVisitorHash` |
+| `Ord` | `SchemaVisitorOrd` |
 
 ## Setup
 
@@ -37,4 +38,15 @@ sam.debug.render
 sam === bob
 sam === Person("Sam", Some("New York City"))
 sam.hash == Person("Sam", Some("New York City")).hash
+```
+
+## Ordering
+
+`SchemaVisitorOrd` derives a total ordering that compares structures field by field, in the order the fields are declared. `Ord` also extends `Equal`, so keep a single implicit instance per type in scope when you use the `===` syntax.
+
+```scala mdoc
+val personOrd: Ord[Person] = SchemaVisitorOrd.fromSchema(Person.schema)
+
+personOrd.compare(bob, sam)
+List(sam, bob).sorted(personOrd.toScala)
 ```
