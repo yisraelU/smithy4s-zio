@@ -62,3 +62,39 @@ val namedClient =
       .lift
   }
 ```
+
+## Typed errors
+
+`liftErrorAware` and `makeErrorAware` build a client whose calls fail with a `ClientError` instead of a `Throwable`. `Modelled` holds an error the operation declares in its Smithy model, and `Unmodelled` holds every other failure, such as a connection error or a response that cannot be decoded.
+
+This example calls the Todo service from the examples module:
+
+```scala mdoc:compile-only
+import example.todo._
+import example.todo.TodoServiceOperation.GetTodoError
+import zio.Console
+
+val program: ZIO[Client, Throwable, Unit] =
+  for {
+    url        <- ZIO.fromEither(URL.decode("http://localhost:8091"))
+    httpClient <- ZIO.service[Client]
+    todos      <- SimpleRestJsonBuilder(TodoService).client(httpClient).url(url).liftErrorAware
+    _ <- todos.getTodo(Id("1")).foldZIO(
+      {
+        case ClientError.Modelled(GetTodoError.TodoNotFoundCase(notFound)) =>
+          Console.printLine(notFound.message)
+        case ClientError.Unmodelled(cause) =>
+          ZIO.fail(cause) // for example, retry on a connection failure instead
+      },
+      todo => Console.printLine(todo.title.toString)
+    )
+  } yield ()
+```
+
+Run it against the error-aware server with:
+
+```shell
+sbt "examples/runMain smithy4s.zio.examples.todo.ErrorAwareClientExample"
+```
+
+The server side is covered in [HTTP server](server.md#typed-errors).

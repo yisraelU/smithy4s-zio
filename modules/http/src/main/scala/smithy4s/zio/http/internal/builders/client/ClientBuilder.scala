@@ -2,13 +2,20 @@ package smithy4s.zio.http.internal.builders.client
 
 import smithy4s.client.UnaryClientCompiler
 import smithy4s.zio.http.internal.{
+  ErrorChannels,
   ProtocolErrors,
   ZHttpToSmithy4sClient,
   zioMonadThrowLike
 }
 import smithy4s.zio.http.protocol.SimpleProtocolCodecs
-import smithy4s.zio.http.ClientEndpointMiddleware
-import smithy4s.{Endpoint, ShapeTag, UnsupportedProtocolError, checkProtocol}
+import smithy4s.zio.http.{ClientEndpointMiddleware, ClientIO}
+import smithy4s.{
+  Endpoint,
+  ShapeTag,
+  Transformation,
+  UnsupportedProtocolError,
+  checkProtocol
+}
 import zio.http.{Client, Response, URL}
 import zio.{IO, Task, ZIO}
 
@@ -70,4 +77,22 @@ class ClientBuilder[
 
   def lift: IO[UnsupportedProtocolError, service.Impl[Task]] =
     ZIO.fromEither(make)
+
+  /**
+   * A client whose calls fail with a [[smithy4s.zio.http.ClientError]],
+   * which tells the errors an operation declares apart from every other
+   * failure.
+   */
+  def makeErrorAware
+      : Either[UnsupportedProtocolError, service.ErrorAware[ClientIO]] =
+    make.map { impl =>
+      implicit val alg: smithy4s.Service[Alg] = service
+      Transformation
+        .service_surfaceError_transformation[Alg, Task, ClientIO]
+        .apply(ErrorChannels.surface, impl)
+    }
+
+  def liftErrorAware
+      : IO[UnsupportedProtocolError, service.ErrorAware[ClientIO]] =
+    ZIO.fromEither(makeErrorAware)
 }

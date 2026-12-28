@@ -1,10 +1,15 @@
 package smithy4s.zio.http.middleware
 
 import smithy4s.zio.http.internal.EffectOps
-import smithy4s.zio.http.{ServerEndpointMiddleware, ServerHandler}
+import smithy4s.zio.http.{
+  EnvironmentServerEndpointMiddleware,
+  EnvironmentServerHandler,
+  ServerEndpointMiddleware,
+  ServerHandler
+}
 import smithy4s.{Endpoint, Service}
-import zio.http.Handler
-import zio.{Task, ZIO}
+import zio.http.{Handler, Request}
+import zio.{RIO, ZIO}
 
 object ServerEndpointMiddleware {
 
@@ -21,7 +26,34 @@ object ServerEndpointMiddleware {
    */
   def mapErrors(
       f: PartialFunction[Throwable, Throwable]
-  ): ServerEndpointMiddleware = flatMapErrors(f.andThen(_.pure))
+  ): ServerEndpointMiddleware = flatMapErrors[Any](f.andThen(_.pure))
+
+  /**
+   * Makes middleware written for handlers without an environment usable
+   * with handlers that need an environment `R`.
+   *
+   * The environment is supplied to the wrapped handler, so the middleware
+   * runs as it does on its own.
+   */
+  def widen[R](
+      middleware: ServerEndpointMiddleware
+  ): EnvironmentServerEndpointMiddleware[R] =
+    new EnvironmentServerEndpointMiddleware[R] {
+      def prepare[Alg[_[_, _, _, _, _]]](service: Service[Alg])(
+          endpoint: Endpoint[service.Operation, ?, ?, ?, ?, ?]
+      ): EnvironmentServerHandler[R] => EnvironmentServerHandler[R] = {
+        val prepared: ServerHandler => ServerHandler =
+          middleware.prepare(service)(endpoint)
+        handler =>
+          Handler.fromFunctionZIO[Request] { request =>
+            ZIO.environmentWithZIO[R] { environment =>
+              ZIO.scoped[Any] {
+                prepared(handler.provideEnvironment(environment))(request)
+              }
+            }
+          }
+      }
+    }
 
   /**
    * Creates middleware that maps errors using an effectful function.
@@ -33,13 +65,13 @@ object ServerEndpointMiddleware {
    * @param f partial function to transform non-endpoint errors (may be effectful)
    * @return middleware that applies the error transformation
    */
-  def flatMapErrors(
-      f: PartialFunction[Throwable, Task[Throwable]]
-  ): ServerEndpointMiddleware =
-    new ServerEndpointMiddleware {
+  def flatMapErrors[R](
+      f: PartialFunction[Throwable, RIO[R, Throwable]]
+  ): EnvironmentServerEndpointMiddleware[R] =
+    new EnvironmentServerEndpointMiddleware[R] {
       def prepare[Alg[_[_, _, _, _, _]]](service: Service[Alg])(
           endpoint: Endpoint[service.Operation, ?, ?, ?, ?, ?]
-      ): ServerHandler => ServerHandler =
+      ): EnvironmentServerHandler[R] => EnvironmentServerHandler[R] =
         _.catchAll {
           // Endpoint errors are part of the service contract: they stay as
           // they are so that the protocol encodes them.
@@ -59,13 +91,13 @@ object ServerEndpointMiddleware {
    * @param f partial function to run effects on errors
    * @return middleware that observes errors
    */
-  def tapErrors(
-      f: PartialFunction[Throwable, Task[Unit]]
-  ): ServerEndpointMiddleware =
-    new ServerEndpointMiddleware {
+  def tapErrors[R](
+      f: PartialFunction[Throwable, RIO[R, Unit]]
+  ): EnvironmentServerEndpointMiddleware[R] =
+    new EnvironmentServerEndpointMiddleware[R] {
       def prepare[Alg[_[_, _, _, _, _]]](service: Service[Alg])(
           endpoint: Endpoint[service.Operation, ?, ?, ?, ?, ?]
-      ): ServerHandler => ServerHandler =
+      ): EnvironmentServerHandler[R] => EnvironmentServerHandler[R] =
         _.tapErrorZIO { e =>
           if (f.isDefinedAt(e)) f(e).ignore else ZIO.unit
         }
