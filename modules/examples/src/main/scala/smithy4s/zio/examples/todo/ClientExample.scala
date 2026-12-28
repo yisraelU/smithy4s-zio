@@ -1,6 +1,6 @@
 package smithy4s.zio.examples.todo
 
-import example.todo.TodoServiceGen
+import example.todo.{Order, Title, TodoDescription, TodoServiceGen}
 import smithy4s.zio.http.SimpleRestJsonBuilder
 import zio.http.{Client, URL}
 import zio.{Scope, ZIO, ZIOAppArgs, ZIOAppDefault}
@@ -23,9 +23,9 @@ object ClientExample extends ZIOAppDefault {
       _ <- client.healthCheck().debug
       todo <- client
         .createTodo(
-          title = "My todo",
-          order = Some(1),
-          description = Some("My description")
+          title = Title("My todo"),
+          order = Some(Order(1)),
+          description = Some(TodoDescription("My description"))
         )
         .debug
       _ <- client
@@ -36,9 +36,9 @@ object ClientExample extends ZIOAppDefault {
       _ <- client
         .updateTodo(
           id = todo.id,
-          title = Some("My todo"),
-          order = Some(1),
-          description = Some("My description"),
+          title = Some(Title("My todo")),
+          order = Some(Order(1)),
+          description = Some(TodoDescription("My description")),
           completed = Some(true)
         )
         .debug

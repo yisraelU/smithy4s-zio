@@ -42,33 +42,27 @@ final class SchemaVisitorEqual(
     }
   }
 
-  override def map[K, V](
+  override def map[C[_, _], K, V](
       shapeId: ShapeId,
       hints: Hints,
+      tag: MapTag[C],
       key: Schema[K],
       value: Schema[V]
-  ): Equal[Map[K, V]] = {
+  ): Equal[C[K, V]] = {
     implicit val eV = self(value)
-    Equal[Map[K, V]]
+    Equal[Map[K, V]].contramap(tag.toScalaMap(_))
   }
 
   override def enumeration[E](
       shapeId: ShapeId,
       hints: Hints,
       tag: EnumTag[E],
-      values: List[EnumValue[E]],
-      total: E => EnumValue[E]
-  ): Equal[E] = {
-    implicit val enumValueHash: Equal[EnumValue[E]] =
-      tag match {
-        case EnumTag.IntEnum() =>
-          Equal[Int].contramap(_.intValue)
-        case _ =>
-          Equal[String].contramap(_.stringValue)
-      }
-
-    Equal[EnumValue[E]].contramap(total)
-  }
+      values: List[EnumValue[E]]
+  ): Equal[E] =
+    tag match {
+      case EnumTag.IntEnum(value, _)    => Equal[Int].contramap(value)
+      case EnumTag.StringEnum(value, _) => Equal[String].contramap(value)
+    }
 
   override def struct[S](
       shapeId: ShapeId,
@@ -96,8 +90,9 @@ final class SchemaVisitorEqual(
     }
 
     // The encoded form that Hash works against for the eqV method, is a partially-applied curried function.
-    implicit val encoderKInstance: EncoderK[AltEqual, U => Boolean] =
-      new EncoderK[AltEqual, U => Boolean] {
+    implicit val encoderKInstance: EncoderK[AltEqual] =
+      new EncoderK[AltEqual] {
+        type Result = U => Boolean
         def apply[A](fa: AltEqual[A], a: A): U => Boolean = { (u: U) =>
           fa.eqv(a, u)
         }
@@ -151,8 +146,11 @@ final class SchemaVisitorEqual(
     (l: A, r: A) => lazyEq.value.equal(l, r)
   }
 
-  override def option[A](schema: Schema[A]): Equal[Option[A]] = {
+  override def option[C[_], A](
+      tag: OptionalTag[C],
+      schema: Schema[A]
+  ): Equal[C[A]] = {
     implicit val eq: Equal[A] = self(schema)
-    Equal[Option[A]]
+    Equal[Option[A]].contramap(tag.toScalaOption(_))
   }
 }

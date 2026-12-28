@@ -34,8 +34,24 @@ trait OrdInstances {
     Ord[String].contramap(_.toString) // Compare by string representation
   implicit val shapeIdOrd: Ord[smithy4s.ShapeId] =
     Ord[String].contramap(_.toString)
-  implicit val timestampOrd: Ord[smithy4s.Timestamp] =
+  implicit val timestampOrd: Ord[smithy4s.time.Timestamp] =
     Ord[(Long, Int)].contramap(t => (t.epochSecond, t.nano))
+  implicit val localDateOrd: Ord[smithy4s.time.LocalDate] =
+    Ord[Long].contramap(_.epochDay)
+  implicit val localTimeOrd: Ord[smithy4s.time.LocalTime] =
+    Ord[Long].contramap(_.toNanoOfDay)
+  implicit val durationOrd: Ord[scala.concurrent.duration.Duration] =
+    Ord.fromScala[scala.concurrent.duration.Duration]
+  // OffsetDateTime.timestamp holds the local date and time, so the instant is
+  // that minus the offset. Ordered by instant first, then by offset.
+  implicit val offsetDateTimeOrd: Ord[smithy4s.time.OffsetDateTime] =
+    Ord[(Long, Int, Int)].contramap(o =>
+      (
+        o.timestamp.epochSecond - o.offset.seconds,
+        o.timestamp.nano,
+        o.offset.seconds
+      )
+    )
   implicit val uuidOrd: Ord[java.util.UUID] =
     Ord[String].contramap(_.toString)
 

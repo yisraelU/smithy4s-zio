@@ -1,7 +1,7 @@
 package smithy4s.zio.examples.todo
 
 import example.todo.TodoServiceOperation.GetTodoError
-import example.todo.{Id, TodoServiceGen}
+import example.todo.{Id, Order, Title, TodoServiceGen}
 import smithy4s.zio.http.{ClientError, SimpleRestJsonBuilder}
 import zio.http.{Client, URL}
 import zio.{Console, Scope, ZIO, ZIOAppArgs, ZIOAppDefault}
@@ -26,7 +26,7 @@ object ErrorAwareClientExample extends ZIOAppDefault {
     for {
       todos <- client
       created <- todos
-        .createTodo(title = "My todo", order = Some(1))
+        .createTodo(title = Title("My todo"), order = Some(Order(1)))
         .mapError(failure)
       _ <- Console.printLine(s"Created ${created.id}")
       _ <- todos

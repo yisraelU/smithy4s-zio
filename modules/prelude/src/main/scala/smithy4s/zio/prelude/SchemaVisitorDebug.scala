@@ -48,24 +48,34 @@ final class SchemaVisitorDebug(
     }
   }
 
-  override def map[K, V](
+  override def map[C[_, _], K, V](
       shapeId: ShapeId,
       hints: Hints,
+      tag: MapTag[C],
       key: Schema[K],
       value: Schema[V]
-  ): Debug[Map[K, V]] = {
+  ): Debug[C[K, V]] = {
     implicit val keyD: Debug[K] = self(key)
     implicit val valueD: Debug[V] = self(value)
-    Debug[Map[K, V]]
+    val mapDebug = Debug[Map[K, V]]
+    Debug.make(c => mapDebug.debug(tag.toScalaMap(c)))
   }
 
   override def enumeration[E](
       shapeId: ShapeId,
       hints: Hints,
       tag: EnumTag[E],
-      values: List[EnumValue[E]],
-      total: E => EnumValue[E]
-  ): Debug[E] = Debug.make(e => Repr.String(total(e).stringValue))
+      values: List[EnumValue[E]]
+  ): Debug[E] = {
+    val stringValues: Map[E, String] =
+      values.map(v => v.value -> v.stringValue).toMap
+    // an open enum can hold a value that is not one of the declared members
+    val undeclared: E => String = tag match {
+      case EnumTag.StringEnum(value, _) => value
+      case EnumTag.IntEnum(value, _)    => e => value(e).toString
+    }
+    Debug.make(e => Repr.String(stringValues.getOrElse(e, undeclared(e))))
+  }
 
   override def struct[S](
       shapeId: ShapeId,
@@ -109,8 +119,9 @@ final class SchemaVisitorDebug(
           )
       }
     }
-    implicit val encoderKShow: EncoderK[Debug, Repr] =
-      new EncoderK[Debug, Repr] {
+    implicit val encoderKShow: EncoderK[Debug] =
+      new EncoderK[Debug] {
+        type Result = Repr
         override def apply[A](fa: Debug[A], a: A): Repr = fa.debug(a)
 
         override def absorb[A](f: A => Repr): Debug[A] = Debug.make(f)
@@ -141,8 +152,12 @@ final class SchemaVisitorDebug(
     a => ss.value.debug(a)
   }
 
-  override def option[A](schema: Schema[A]): Debug[Option[A]] = {
+  override def option[C[_], A](
+      tag: OptionalTag[C],
+      schema: Schema[A]
+  ): Debug[C[A]] = {
     implicit val debugA: Debug[A] = self(schema)
-    Debug[Option[A]]
+    val optionDebug = Debug[Option[A]]
+    Debug.make(c => optionDebug.debug(tag.toScalaOption(c)))
   }
 }

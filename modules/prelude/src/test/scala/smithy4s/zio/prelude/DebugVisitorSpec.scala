@@ -6,7 +6,8 @@ import smithy4s.zio.prelude.HashTestUtils.*
 import smithy4s.zio.prelude.instances.all.*
 import smithy4s.zio.prelude.testcases.*
 import smithy4s.zio.prelude.testcases.IntOrString.*
-import smithy4s.{Blob, Hints, ShapeId, Timestamp}
+import smithy4s.{Blob, Hints, ShapeId}
+import smithy4s.time.Timestamp
 import zio.Scope
 import zio.prelude.Debug
 import zio.prelude.Debug.{Renderer, Repr}

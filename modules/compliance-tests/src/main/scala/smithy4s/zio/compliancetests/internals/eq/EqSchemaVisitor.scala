@@ -7,7 +7,10 @@ import smithy4s.schema.{Schema, _}
 import smithy4s.zio.compliancetests.internals.eq.Smithy4sEqInstances._
 import cats.{Eq, Monoid}
 
+import smithy4s.time._
+
 import java.util.UUID
+import scala.concurrent.duration.Duration
 
 object EqSchemaVisitor extends SchemaVisitor[Eq] { self =>
   override def primitive[P](
@@ -31,26 +34,26 @@ object EqSchemaVisitor extends SchemaVisitor[Eq] { self =>
     }
   }
 
-  override def map[K, V](
+  override def map[C[_, _], K, V](
       shapeId: ShapeId,
       hints: Hints,
+      tag: MapTag[C],
       key: Schema[K],
       value: Schema[V]
-  ): Eq[Map[K, V]] = {
+  ): Eq[C[K, V]] = {
     implicit val valueEq: Eq[V] = self(value)
-    Eq[Map[K, V]]
+    Eq.by[C[K, V], Map[K, V]](tag.toScalaMap(_))
   }
 
   override def enumeration[E](
       shapeId: ShapeId,
       hints: Hints,
       tag: EnumTag[E],
-      values: List[EnumValue[E]],
-      total: E => EnumValue[E]
+      values: List[EnumValue[E]]
   ): Eq[E] =
-    Eq.by { x =>
-      val enumX = total(x)
-      (enumX.intValue, enumX.stringValue)
+    tag match {
+      case EnumTag.StringEnum(value, _) => Eq.by(value)
+      case EnumTag.IntEnum(value, _)    => Eq.by(value)
     }
 
   override def struct[S](
@@ -77,7 +80,8 @@ object EqSchemaVisitor extends SchemaVisitor[Eq] { self =>
     }
 
     // The encoded form that Eq works against is a partially-applied curried function.
-    implicit val encoderKInstance = new EncoderK[AltEq, U => Boolean] {
+    implicit val encoderKInstance = new EncoderK[AltEq] {
+      type Result = U => Boolean
       def apply[A](fa: AltEq[A], a: A): U => Boolean = { (u: U) =>
         fa.eqv(a, u)
       }
@@ -132,29 +136,38 @@ object EqSchemaVisitor extends SchemaVisitor[Eq] { self =>
     (x: A, y: A) => eq.value.eqv(x, y)
   }
 
-  override def option[A](schema: Schema[A]): Eq[Option[A]] = {
-    LenientOptionalCollectionEquality(schema) match {
-      case Some(eq) => eq
-      case None     => Eq.catsKernelEqForOption(self(schema))
-    }
+  override def option[C[_], A](
+      tag: OptionalTag[C],
+      schema: Schema[A]
+  ): Eq[C[A]] = {
+    val optionEq: Eq[Option[A]] =
+      LenientOptionalCollectionEquality(schema) match {
+        case Some(eq) => eq
+        case None     => Eq.catsKernelEqForOption(self(schema))
+      }
+    Eq.by[C[A], Option[A]](tag.toScalaOption(_))(optionEq)
   }
 
   def primitiveEq[P](primitive: Primitive[P]): Eq[P] = {
     primitive match {
-      case Primitive.PShort      => Eq[Short]
-      case Primitive.PInt        => Eq[Int]
-      case Primitive.PFloat      => floatEq
-      case Primitive.PLong       => Eq[Long]
-      case Primitive.PDouble     => doubleEq
-      case Primitive.PBigInt     => Eq[BigInt]
-      case Primitive.PBigDecimal => Eq[BigDecimal]
-      case Primitive.PBoolean    => Eq[Boolean]
-      case Primitive.PString     => Eq[String]
-      case Primitive.PUUID       => Eq[UUID]
-      case Primitive.PByte       => Eq[Byte]
-      case Primitive.PBlob       => Eq[Blob]
-      case Primitive.PDocument   => Eq[Document]
-      case Primitive.PTimestamp  => Eq[Timestamp]
+      case Primitive.PShort          => Eq[Short]
+      case Primitive.PInt            => Eq[Int]
+      case Primitive.PFloat          => floatEq
+      case Primitive.PLong           => Eq[Long]
+      case Primitive.PDouble         => doubleEq
+      case Primitive.PBigInt         => Eq[BigInt]
+      case Primitive.PBigDecimal     => Eq[BigDecimal]
+      case Primitive.PBoolean        => Eq[Boolean]
+      case Primitive.PString         => Eq[String]
+      case Primitive.PUUID           => Eq[UUID]
+      case Primitive.PByte           => Eq[Byte]
+      case Primitive.PBlob           => Eq[Blob]
+      case Primitive.PDocument       => Eq[Document]
+      case Primitive.PTimestamp      => Eq[Timestamp]
+      case Primitive.PLocalDate      => Eq[LocalDate]
+      case Primitive.PLocalTime      => Eq[LocalTime]
+      case Primitive.PDuration       => Eq[Duration]
+      case Primitive.POffsetDateTime => Eq[OffsetDateTime]
     }
   }
 
@@ -180,19 +193,20 @@ object EqSchemaVisitor extends SchemaVisitor[Eq] { self =>
       }
     }
 
-    override def map[K, V](
+    override def map[C[_, _], K, V](
         shapeId: ShapeId,
         hints: Hints,
+        tag: MapTag[C],
         key: Schema[K],
         value: Schema[V]
-    ): Option[Eq[Option[Map[K, V]]]] = Some {
-      val mapEq = EqSchemaVisitor.map(shapeId, hints, key, value)
-      new Eq[Option[Map[K, V]]] {
-        def eqv(x: Option[Map[K, V]], y: Option[Map[K, V]]): Boolean =
+    ): Option[Eq[Option[C[K, V]]]] = Some {
+      val mapEq = EqSchemaVisitor.map(shapeId, hints, tag, key, value)
+      new Eq[Option[C[K, V]]] {
+        def eqv(x: Option[C[K, V]], y: Option[C[K, V]]): Boolean =
           (x, y) match {
             case (Some(left), Some(right)) => mapEq.eqv(left, right)
-            case (None, Some(right))       => right.isEmpty
-            case (Some(left), None)        => left.isEmpty
+            case (None, Some(right))       => tag.isEmpty(right)
+            case (Some(left), None)        => tag.isEmpty(left)
             case (None, None)              => true
           }
       }

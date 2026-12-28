@@ -5,6 +5,7 @@ import smithy4s.codecs.PayloadError
 import smithy4s.internals._
 import smithy4s.schema._
 import smithy4s.schema.Primitive._
+import smithy4s.time.{OffsetDateTime, Timestamp, ZoneOffset}
 import smithy4s.{Schema, _}
 
 object CanonicalSmithyDecoder {
@@ -67,6 +68,19 @@ object CanonicalSmithyDecoder {
       case PBlob =>
         from("Base64 binary blob") { case DString(string) =>
           Blob(string)
+        }
+      case POffsetDateTime =>
+        from("OffsetDateTime") {
+          case DString(string) =>
+            OffsetDateTime.parseUnsafe(string)
+          case DNumber(value) =>
+            // epoch seconds carry no offset, so the value is read as UTC
+            val epochSeconds = value.toLong
+            OffsetDateTime(
+              epochSeconds,
+              ((value - epochSeconds) * 1000000000).toInt,
+              ZoneOffset.Zero
+            )
         }
       case _ => super.primitive(shapeId, hints, tag)
     }

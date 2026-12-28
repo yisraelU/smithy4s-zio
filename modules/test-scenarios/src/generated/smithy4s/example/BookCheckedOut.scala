@@ -14,9 +14,9 @@ object BookCheckedOut extends ShapeTag.Companion[BookCheckedOut] {
   val id: ShapeId = ShapeId("smithy4s.example", "BookCheckedOut")
 
   val hints: Hints = Hints(
-    smithy.api.Error.CLIENT.widen,
-    smithy.api.HttpError(409),
-  ).lazily
+    Hints.dynamic(ShapeId("smithy.api", "error"), smithy4s.Document.fromString("client")),
+    Hints.dynamic(ShapeId("smithy.api", "httpError"), smithy4s.Document.fromLong(409L)),
+  )
 
   // constructor using the original order from the spec
   private def make(id: String): BookCheckedOut = BookCheckedOut(id)
