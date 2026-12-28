@@ -14,7 +14,7 @@ object OrdVisitorSpec extends zio.test.ZIOSpecDefault {
 
   def visitor[A]: Schema[A] => Ord[A] = SchemaVisitorOrd.fromSchema(_)
 
-  override def spec: Spec[TestEnvironment with Scope, Any] = {
+  override def spec: Spec[TestEnvironment & Scope, Any] = {
     suite("OrdVisitorSpec")(
       test("timestamps are ordered by nanoseconds within a second") {
         val ord = SchemaVisitorOrd.fromSchema(smithy4s.schema.Schema.timestamp)

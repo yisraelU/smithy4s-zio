@@ -14,6 +14,8 @@ val Scala213 = "2.13.18"
 val Scala3 = "3.9.0"
 val latest2ScalaVersions = List(Scala213, Scala3)
 ThisBuild / scalaVersion := Scala213 // the default Scala
+// Scala 3.9 and the scalafix runtime both need at least Java 17.
+ThisBuild / githubWorkflowJavaVersions := Seq(JavaSpec.temurin("17"))
 
 addCommandAlias(
   "lint",
@@ -126,7 +128,13 @@ lazy val docs = projectMatrix
   .in(file("site"))
   .jvmPlatform(List(Scala213))
   .enablePlugins(TypelevelSitePlugin)
-  .dependsOn(examples)
+  .settings(
+    mdocVariables ++= Map(
+      "SMITHY4S_VERSION" -> Dependencies.Smithy4s.version.value,
+      "ZIO_SCHEMA_VERSION" -> Dependencies.ZIO.schemaVersion
+    )
+  )
+  .dependsOn(examples, prelude)
 
 lazy val scenarios = (projectMatrix in file("modules/test-scenarios"))
   .jvmPlatform(Seq(Scala213))
