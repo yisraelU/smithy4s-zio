@@ -1,15 +1,15 @@
 package smithy4s.zio.http.internal
 
 import smithy4s.Blob
+import smithy4s.capability.MonadThrowLike
 import smithy4s.client.UnaryClientCodecs
 import smithy4s.codecs.BlobEncoder
 import smithy4s.http.*
 import smithy4s.json.Json
 import smithy4s.schema.FieldFilter
 import smithy4s.server.UnaryServerCodecs
-import smithy4s.zio.http.ResourcefulTask
 import smithy4s.zio.http.protocol.SimpleProtocolCodecs
-import zio.{Scope, Task}
+import zio.{RIO, Task}
 import zio.http.{Request, Response, URL}
 
 // scalafmt: {maxColumn = 120}
@@ -47,8 +47,8 @@ private[http] class SimpleRestJsonCodecs(
 
   def makeClientCodecs(
       url: URL
-  ): UnaryClientCodecs.Make[ResourcefulTask, Request, Response] = {
-    implicit val monadThrowLike = zioMonadThrowLike[Scope]
+  ): UnaryClientCodecs.Make[Task, Request, Response] = {
+    implicit val monadThrowLike = zioMonadThrowLike[Any]
     val baseRequest = HttpRequest(HttpMethod.POST, toSmithy4sHttpUri(url, None), Map.empty, Blob.empty)
     HttpUnaryClientCodecs.builder
       .withBodyEncoders(payloadEncoders)
@@ -68,8 +68,8 @@ private[http] class SimpleRestJsonCodecs(
 
   }
 
-  def makeServerCodecs: UnaryServerCodecs.Make[Task, Request, Response] = {
-    implicit val monadThrowLike = zioMonadThrowLike[Any]
+  def makeServerCodecs[R]: UnaryServerCodecs.Make[RIO[R, *], Request, Response] = {
+    implicit val monadThrowLike: MonadThrowLike[RIO[R, *]] = zioMonadThrowLike[R]
     val baseResponse = HttpResponse(200, Map.empty, Blob.empty)
 
     HttpUnaryServerCodecs.builder

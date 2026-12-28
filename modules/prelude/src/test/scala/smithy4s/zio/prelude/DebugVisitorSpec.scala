@@ -180,6 +180,18 @@ object DebugVisitorSpec extends zio.test.ZIOSpecDefault {
         val output: String = visitor(Foo.schema).debug(foo)
         assertTrue(expected == output)
       },
+      test("struct: namespace is split into its segments") {
+        case class Foo(x: Int)
+        val schema: Schema[Foo] =
+          struct(int.required[Foo]("x", _.x))(Foo.apply)
+            .withId(ShapeId("com.example", "Foo"))
+        val expected: Repr = Repr.Constructor(
+          List("com", "example"),
+          "Foo",
+          scala.collection.immutable.ListMap[String, Repr]("x" -> Repr.Int(1))
+        )
+        assertTrue(visitor(schema).debug(Foo(1)) == expected)
+      },
       test("struct") {
         case class Foo(x: String, y: String)
         object Foo {

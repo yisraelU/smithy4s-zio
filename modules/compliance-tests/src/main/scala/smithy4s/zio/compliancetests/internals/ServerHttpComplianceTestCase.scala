@@ -69,19 +69,21 @@ private[compliancetests] class ServerHttpComplianceTestCase[
         routes(fakeImpl)(originalService)
           .flatMap { server =>
             // todo will change to run routes without sandboxing
-            server.sandbox
-              .runZIO(makeRequest(baseUri, testCase))
-              .flatMap((response: Response) => {
-                if (response.status.isError)
-                  // if we get a response we will run the test assertions
+            ZIO.scoped {
+              server.sandbox
+                .runZIO(makeRequest(baseUri, testCase))
+                .flatMap((response: Response) => {
+                  if (response.status.isError)
+                    // if we get a response we will run the test assertions
+                    testModel.flatMap(runCompare(inputPromise, _))
+                  else
+                    failWithBodyAsMessage(response)
+                })
+                .catchSomeDefect { case _: IntendedShortCircuit =>
+                  // run test here
                   testModel.flatMap(runCompare(inputPromise, _))
-                else
-                  failWithBodyAsMessage(response)
-              })
-              .catchSomeDefect { case _: IntendedShortCircuit =>
-                // run test here
-                testModel.flatMap(runCompare(inputPromise, _))
-              }
+                }
+            }
 
           }
 
@@ -141,7 +143,7 @@ private[compliancetests] class ServerHttpComplianceTestCase[
 
         routes(fakeImpl)(amendedService)
           .flatMap { server =>
-            val x: ZIO[Any, Throwable, (String, Status, Headers)] = {
+            val x: ZIO[Any, Throwable, (String, Status, Headers)] = ZIO.scoped {
               server.sandbox
                 .runZIO(syntheticRequest)
                 .flatMap { resp =>

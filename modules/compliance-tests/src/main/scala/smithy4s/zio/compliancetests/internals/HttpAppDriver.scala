@@ -26,9 +26,17 @@ class HttpAppDriver(app: Routes[Any, Response])
       sslConfig: Option[ClientSSLConfig],
       proxy: Option[http.Proxy]
   )(implicit trace: Trace): ZIO[Any, Throwable, Response] = {
-    app(Request(version, method, url, headers, body, None))
-      .mapError(e => new RuntimeException(e.toString))
-
+    // The network layer derives Content-Length from the body, so the request
+    // the app observes carries it, as it would over the wire.
+    val wireHeaders = body.knownContentLength match {
+      case Some(length) if length > 0 && !headers.contains("Content-Length") =>
+        headers.addHeader("Content-Length", length.toString)
+      case _ => headers
+    }
+    ZIO.scoped {
+      app(Request(version, method, url, wireHeaders, body, None))
+        .mapError(e => new RuntimeException(e.toString))
+    }
   }
 
   override def socket[Env1 <: Any](

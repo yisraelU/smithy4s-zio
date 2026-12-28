@@ -1,12 +1,23 @@
 package smithy4s.zio.http.internal.builders.client
 
 import smithy4s.client.UnaryClientCompiler
-import smithy4s.zio.http.internal.{ZHttpToSmithy4sClient, zioMonadThrowLike}
+import smithy4s.zio.http.internal.{
+  ErrorChannels,
+  ProtocolErrors,
+  ZHttpToSmithy4sClient,
+  zioMonadThrowLike
+}
 import smithy4s.zio.http.protocol.SimpleProtocolCodecs
-import smithy4s.zio.http.{ClientEndpointMiddleware, ResourcefulTask}
-import smithy4s.{Endpoint, ShapeTag, UnsupportedProtocolError, checkProtocol}
+import smithy4s.zio.http.{ClientEndpointMiddleware, ClientIO}
+import smithy4s.{
+  Endpoint,
+  ShapeTag,
+  Transformation,
+  UnsupportedProtocolError,
+  checkProtocol
+}
 import zio.http.{Client, Response, URL}
-import zio.{IO, Scope, ZIO}
+import zio.{IO, Task, ZIO}
 
 class ClientBuilder[
     Alg[_[_, _, _, _, _]],
@@ -41,22 +52,17 @@ class ClientBuilder[
       mid
     )
 
-  def make: Either[UnsupportedProtocolError, service.Impl[ResourcefulTask]] = {
+  def make: Either[UnsupportedProtocolError, service.Impl[Task]] = {
 
     checkProtocol(service, protocolTag).left
       .map { error =>
-        enrichProtocolError(
-          error,
-          service.id.name,
-          protocolTag.id,
-          isClient = true
-        )
+        ProtocolErrors.enrich(error, service, protocolTag, isClient = true)
       }
       // Making sure the router is evaluated lazily, so that all the compilation inside it
       // doesn't happen in case of a missing protocol
       .map { _ =>
         service.impl {
-          implicit val monadThrow = zioMonadThrowLike[Scope]
+          implicit val monadThrow = zioMonadThrowLike[Any]
           UnaryClientCompiler(
             service,
             client,
@@ -69,46 +75,24 @@ class ClientBuilder[
       }
   }
 
-  private def enrichProtocolError(
-      original: UnsupportedProtocolError,
-      serviceName: String,
-      expectedProtocol: smithy4s.ShapeId,
-      isClient: Boolean
-  ): UnsupportedProtocolError = {
-    val componentType = if (isClient) "client" else "server"
-    val enrichedMessage =
-      s"""
-         |━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-         |❌ Protocol Mismatch: Cannot build $componentType for service '$serviceName'
-         |━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-         |
-         |Expected protocol: ${expectedProtocol.show}
-         |
-         |${original.getMessage}
-         |
-         |💡 How to fix:
-         |  1. Add the protocol annotation to your Smithy service:
-         |
-         |     use ${expectedProtocol.namespace}#${expectedProtocol.name}
-         |
-         |     @${expectedProtocol.name}
-         |     service $serviceName {
-         |       version: "1.0.0"
-         |       operations: [YourOperations]
-         |     }
-         |
-         |  2. Or use a different builder that matches your service's actual protocol
-         |
-         |📚 Docs: https://yisraelu.github.io/smithy4s-zio/
-         |━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-         |""".stripMargin
-
-    // Create a new exception with enriched message in the cause
-    val enriched = new UnsupportedProtocolError(service, protocolTag)
-    enriched.initCause(new Exception(enrichedMessage, original))
-    enriched
-  }
-
-  def lift: IO[UnsupportedProtocolError, service.Impl[ResourcefulTask]] =
+  def lift: IO[UnsupportedProtocolError, service.Impl[Task]] =
     ZIO.fromEither(make)
+
+  /**
+   * A client whose calls fail with a [[smithy4s.zio.http.ClientError]],
+   * which tells the errors an operation declares apart from every other
+   * failure.
+   */
+  def makeErrorAware
+      : Either[UnsupportedProtocolError, service.ErrorAware[ClientIO]] =
+    make.map { impl =>
+      implicit val alg: smithy4s.Service[Alg] = service
+      Transformation
+        .service_surfaceError_transformation[Alg, Task, ClientIO]
+        .apply(ErrorChannels.surface, impl)
+    }
+
+  def liftErrorAware
+      : IO[UnsupportedProtocolError, service.ErrorAware[ClientIO]] =
+    ZIO.fromEither(makeErrorAware)
 }

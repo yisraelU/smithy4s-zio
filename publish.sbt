@@ -12,9 +12,8 @@ ThisBuild / developers := List(
   tlGitHubDev("yisraelu", "Yisrael Union")
 )
 
-// Publish website from version tags (so docs always show latest released version)
-ThisBuild / tlSitePublishBranch := None
-ThisBuild / tlSitePublishTags := true
+// Publish the website on every push to main, so merged docs changes go live without a release
+ThisBuild / tlSitePublishBranch := Some("main")
 
 ThisBuild / tlCiHeaderCheck := false
 ThisBuild / tlFatalWarnings := false

@@ -16,7 +16,7 @@ abstract class ProtocolComplianceSuite extends ZIOSpecDefault {
 
   def allTests(dsi: DynamicSchemaIndex): List[ComplianceTest[Task]]
 
-  override def spec: Spec[TestEnvironment with Scope, Any] = {
+  override def spec: Spec[TestEnvironment & Scope, Any] = {
     suite("Protocol Compliance Tests") {
       makeTests()
     }

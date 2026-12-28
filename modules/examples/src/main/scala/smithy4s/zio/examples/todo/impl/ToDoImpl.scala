@@ -14,18 +14,16 @@ class ToDoImpl(database: Database[Todo], host: String)
       order: Option[Order],
       description: Option[TodoDescription]
   ): Task[Todo] =
-    for {
-      id <- ZIO.attempt(java.util.UUID.randomUUID().toString)
-      todo = Todo(
+    database.insert { id =>
+      Todo(
         id = id,
         title = title,
         order = order,
         description = description,
-        url = Url(s"$host/todos/$id"),
+        url = Url(s"$host/$id"),
         completed = false
       )
-      _ <- database.insert(todo)
-    } yield todo
+    }
 
   override def getTodo(id: Id): Task[Todo] = {
     database
