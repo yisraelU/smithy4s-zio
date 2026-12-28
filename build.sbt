@@ -128,7 +128,13 @@ lazy val docs = projectMatrix
   .in(file("site"))
   .jvmPlatform(List(Scala213))
   .enablePlugins(TypelevelSitePlugin)
-  .dependsOn(examples)
+  .settings(
+    mdocVariables ++= Map(
+      "SMITHY4S_VERSION" -> Dependencies.Smithy4s.version.value,
+      "ZIO_SCHEMA_VERSION" -> Dependencies.ZIO.schemaVersion
+    )
+  )
+  .dependsOn(examples, prelude)
 
 lazy val scenarios = (projectMatrix in file("modules/test-scenarios"))
   .jvmPlatform(Seq(Scala213))
