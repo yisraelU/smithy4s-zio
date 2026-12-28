@@ -49,44 +49,46 @@ final class SchemaVisitorZSchemaGen(
     }
   }
 
-  override def map[K, V](
+  override def map[C[_, _], K, V](
       shapeId: ShapeId,
       hints: Hints,
+      tag: MapTag[C],
       key: Schema[K],
       value: Schema[V]
-  ): ZSchema[Map[K, V]] = {
+  ): ZSchema[C[K, V]] = {
     // Compile key and value schemas ONCE, not on every map access
     implicit val keySchema: ZSchema[K] = key.compile(self)
     implicit val valueSchema: ZSchema[V] = value.compile(self)
-    ZSchema.map[K, V]
+    ZSchema.map[K, V].transform(tag.fromScalaMap(_), tag.toScalaMap(_))
   }
 
   override def enumeration[E](
       shapeId: ShapeId,
       hints: Hints,
       tag: EnumTag[E],
-      values: List[EnumValue[E]],
-      total: E => EnumValue[E]
+      values: List[EnumValue[E]]
   ): ZSchema[E] = {
     // For enumerations, we map to String or Int schema and transform
     tag match {
-      case EnumTag.IntEnum() =>
+      case EnumTag.IntEnum(value, unknown) =>
         ZSchema[Int].transformOrFail(
           (i: Int) =>
             values
               .find(_.intValue == i)
               .map(_.value)
+              .orElse(unknown.map(_(i)))
               .toRight(s"Unknown enum value: $i"),
-          (e: E) => Right(total(e).intValue)
+          (e: E) => Right(value(e))
         )
-      case _ =>
+      case EnumTag.StringEnum(value, unknown) =>
         ZSchema[String].transformOrFail(
           (s: String) =>
             values
               .find(_.stringValue == s)
               .map(_.value)
+              .orElse(unknown.map(_(s)))
               .toRight(s"Unknown enum value: $s"),
-          (e: E) => Right(total(e).stringValue)
+          (e: E) => Right(value(e))
         )
     }
   }
@@ -197,9 +199,14 @@ final class SchemaVisitorZSchemaGen(
     ZSchema.defer(zschema.value)
   }
 
-  override def option[A](schema: Schema[A]): ZSchema[Option[A]] = {
+  override def option[C[_], A](
+      tag: OptionalTag[C],
+      schema: Schema[A]
+  ): ZSchema[C[A]] = {
     // Compile schema ONCE, not on every option access
     implicit val memberSchema: ZSchema[A] = schema.compile(self)
-    ZSchema.option[A]
+    ZSchema
+      .option[A]
+      .transform(tag.fromScalaOption(_), tag.toScalaOption(_))
   }
 }

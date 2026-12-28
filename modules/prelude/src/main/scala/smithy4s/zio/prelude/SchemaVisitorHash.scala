@@ -48,33 +48,27 @@ final class SchemaVisitorHash(
     }
   }
 
-  override def map[K, V](
+  override def map[C[_, _], K, V](
       shapeId: ShapeId,
       hints: Hints,
+      tag: MapTag[C],
       key: Schema[K],
       value: Schema[V]
-  ): Hash[Map[K, V]] = {
+  ): Hash[C[K, V]] = {
     implicit val valueHash: Hash[V] = self(value)
-    Hash[Map[K, V]]
+    Hash[Map[K, V]].contramap(tag.toScalaMap(_))
   }
 
   override def enumeration[E](
       shapeId: ShapeId,
       hints: Hints,
       tag: EnumTag[E],
-      values: List[EnumValue[E]],
-      total: E => EnumValue[E]
-  ): Hash[E] = {
-    implicit val enumValueHash: Hash[EnumValue[E]] =
-      tag match {
-        case EnumTag.IntEnum() =>
-          Hash[Int].contramap(_.intValue)
-        case _ =>
-          Hash[String].contramap(_.stringValue)
-      }
-
-    Hash[EnumValue[E]].contramap(total)
-  }
+      values: List[EnumValue[E]]
+  ): Hash[E] =
+    tag match {
+      case EnumTag.IntEnum(value, _)    => Hash[Int].contramap(value)
+      case EnumTag.StringEnum(value, _) => Hash[String].contramap(value)
+    }
 
   override def struct[S](
       shapeId: ShapeId,
@@ -116,8 +110,9 @@ final class SchemaVisitorHash(
     }
 
     // The encoded form that Hash works against for the eqV method, is a partially-applied curried function.
-    implicit val encoderKInstance: EncoderK[AltHash, (U => Boolean, Int)] =
-      new EncoderK[AltHash, (U => Boolean, Int)] {
+    implicit val encoderKInstance: EncoderK[AltHash] =
+      new EncoderK[AltHash] {
+        type Result = (U => Boolean, Int)
         def apply[A](fa: AltHash[A], a: A): (U => Boolean, Int) = {
           ((u: U) => fa.checkEquals(a, u), fa.hash(a))
         }
@@ -189,8 +184,11 @@ final class SchemaVisitorHash(
     }
   }
 
-  override def option[A](schema: Schema[A]): Hash[Option[A]] = {
+  override def option[C[_], A](
+      tag: OptionalTag[C],
+      schema: Schema[A]
+  ): Hash[C[A]] = {
     implicit val hashA: Hash[A] = self(schema)
-    Hash[Option[A]]
+    Hash[Option[A]].contramap(tag.toScalaOption(_))
   }
 }

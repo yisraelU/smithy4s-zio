@@ -1,7 +1,7 @@
 addSbtPlugin("com.eed3si9n" % "sbt-projectmatrix" % "0.11.0")
 addSbtPlugin("com.timushev.sbt" % "sbt-updates" % "0.7.1")
 addSbtPlugin(
-  "com.disneystreaming.smithy4s" % "smithy4s-sbt-codegen" % "0.18.60"
+  "com.disneystreaming.smithy4s" % "smithy4s-sbt-codegen" % "0.19.14"
 )
 addSbtPlugin("org.scalameta" % "sbt-scalafmt" % "2.6.2")
 addSbtPlugin("org.typelevel" % "sbt-typelevel" % "0.8.7")

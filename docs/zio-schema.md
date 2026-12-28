@@ -70,7 +70,7 @@ The conversion covers every kind of Smithy4s schema:
 
 | Smithy4s schema | Notes |
 |-----------------|-------|
-| Primitives | Numbers, strings, booleans, plus `Blob`, `Timestamp` and `Document` |
+| Primitives | Numbers, strings, booleans, `Blob`, `Document`, and the time types `Timestamp`, `LocalDate`, `LocalTime`, `OffsetDateTime` and `Duration` |
 | Collections | `List`, `Set`, `Vector`, `IndexedSeq` |
 | Maps | `Map[K, V]` |
 | Structures | Any number of fields, required or optional |

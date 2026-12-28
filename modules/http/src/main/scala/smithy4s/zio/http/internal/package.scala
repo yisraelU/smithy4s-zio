@@ -9,6 +9,8 @@ import smithy4s.http.{
   HttpRequest as Smithy4sHttpRequest,
   HttpResponse as Smithy4sHttpResponse,
   HttpUri as Smithy4sHttpUri,
+  HttpUriAuthority,
+  HttpUriOrigin,
   HttpUriScheme as Smithy4sHttpUriScheme
 }
 import zio.http.*
@@ -87,11 +89,13 @@ package object internal {
         }
       case _ => Smithy4sHttpUriScheme.Http
     }
+    val origin = HttpUriOrigin(
+      Some(uriScheme),
+      HttpUriAuthority(url.host.getOrElse("localhost"), url.port)
+    )
 
     Smithy4sHttpUri(
-      uriScheme,
-      url.host.getOrElse("localhost"),
-      url.port,
+      Some(origin),
       // zio-http has already percent-decoded the path
       url.path.segments,
       getQueryParams(url),
@@ -116,18 +120,23 @@ package object internal {
   private def fromSmithy4sHttpUri(uri: Smithy4sHttpUri): URL = {
     // zio-http percent-encodes the segments when it writes the request
     val path = uri.path.foldLeft(Path.root)(_ / _)
-    val scheme = uri.scheme match {
-      case Smithy4sHttpUriScheme.Https => Scheme.HTTPS
-      case _                           => Scheme.HTTP
+    val queryParams: Map[String, Chunk[String]] =
+      uri.queryParamsAsMap.map { case (name, values) =>
+        (name, Chunk.fromIterable(values.flatten))
+      }
+    val location = uri.origin match {
+      case Some(origin) =>
+        val scheme = origin.scheme match {
+          case Some(Smithy4sHttpUriScheme.Https) => Scheme.HTTPS
+          case _                                 => Scheme.HTTP
+        }
+        URL.Location.Absolute(
+          scheme = scheme,
+          host = origin.authority.host,
+          originalPort = origin.authority.port
+        )
+      case None => URL.Location.Relative
     }
-    val queryParams: Map[String, Chunk[String]] = uri.queryParams.map {
-      case (str, value) => (str, Chunk.fromIterable(value))
-    }
-    val location = URL.Location.Absolute(
-      scheme = scheme,
-      host = uri.host,
-      originalPort = uri.port
-    )
 
     URL(
       path = path,
@@ -161,12 +170,11 @@ package object internal {
 
   private[smithy4s] def getQueryParams(
       uri: URL
-  ): Map[String, List[String]] =
-    uri.queryParams.map
-      .collect {
-        case (name, value) if value.isEmpty => name -> List("true")
-        case (name, values)                 => name -> values.toList
-      }
+  ): IndexedSeq[(String, Option[String])] =
+    uri.queryParams.map.toIndexedSeq.flatMap {
+      case (name, values) if values.isEmpty => IndexedSeq(name -> None)
+      case (name, values)                   => values.map(v => name -> Some(v))
+    }
 
   private def collectBytes(body: Body): Task[Blob] =
     body.asArray.map(Blob(_))

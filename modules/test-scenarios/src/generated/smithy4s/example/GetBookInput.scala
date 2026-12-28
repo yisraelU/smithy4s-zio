@@ -18,6 +18,6 @@ object GetBookInput extends ShapeTag.Companion[GetBookInput] {
   private def make(id: String): GetBookInput = GetBookInput(id)
 
   implicit val schema: Schema[GetBookInput] = struct[GetBookInput](
-    string.required[GetBookInput]("id", _.id).addHints(smithy.api.HttpLabel()),
+    string.required[GetBookInput]("id", _.id).addHints(Hints.dynamic(ShapeId("smithy.api", "httpLabel"), smithy4s.Document.obj())),
   )(make).withId(id).addHints(hints)
 }

@@ -46,17 +46,18 @@ final class SchemaVisitorOrd(
     }
   }
 
-  override def map[K, V](
+  override def map[C[_, _], K, V](
       shapeId: ShapeId,
       hints: Hints,
+      tag: MapTag[C],
       key: Schema[K],
       value: Schema[V]
-  ): Ord[Map[K, V]] = {
+  ): Ord[C[K, V]] = {
     implicit val ordK: Ord[K] = self(key)
     implicit val ordV: Ord[V] = self(value)
     // Compare maps as sorted sequences of key-value pairs
-    Ord[List[(K, V)]].contramap((m: Map[K, V]) =>
-      m.toList.sortBy(_._1)(ordK.toScala)
+    Ord[List[(K, V)]].contramap((m: C[K, V]) =>
+      tag.iterator(m).toList.sortBy(_._1)(ordK.toScala)
     )
   }
 
@@ -64,19 +65,12 @@ final class SchemaVisitorOrd(
       shapeId: ShapeId,
       hints: Hints,
       tag: EnumTag[E],
-      values: List[EnumValue[E]],
-      total: E => EnumValue[E]
-  ): Ord[E] = {
-    implicit val enumValueOrd: Ord[EnumValue[E]] =
-      tag match {
-        case EnumTag.IntEnum() =>
-          Ord[Int].contramap(_.intValue)
-        case _ =>
-          Ord[String].contramap(_.stringValue)
-      }
-
-    Ord[EnumValue[E]].contramap(total)
-  }
+      values: List[EnumValue[E]]
+  ): Ord[E] =
+    tag match {
+      case EnumTag.IntEnum(value, _)    => Ord[Int].contramap(value)
+      case EnumTag.StringEnum(value, _) => Ord[String].contramap(value)
+    }
 
   override def struct[S](
       shapeId: ShapeId,
@@ -111,8 +105,9 @@ final class SchemaVisitorOrd(
     }
 
     // The encoded form that Ord works against for the cmp method, is a partially-applied curried function.
-    implicit val encoderKInstance: EncoderK[AltOrd, U => zio.prelude.Ordering] =
-      new EncoderK[AltOrd, U => zio.prelude.Ordering] {
+    implicit val encoderKInstance: EncoderK[AltOrd] =
+      new EncoderK[AltOrd] {
+        type Result = U => zio.prelude.Ordering
         def apply[A](fa: AltOrd[A], a: A): U => zio.prelude.Ordering = {
           (u: U) =>
             fa.cmp(a, u)
@@ -177,8 +172,11 @@ final class SchemaVisitorOrd(
     (l: A, r: A) => lazyOrd.value.compare(l, r)
   }
 
-  override def option[A](schema: Schema[A]): Ord[Option[A]] = {
+  override def option[C[_], A](
+      tag: OptionalTag[C],
+      schema: Schema[A]
+  ): Ord[C[A]] = {
     implicit val ord: Ord[A] = self(schema)
-    Ord[Option[A]]
+    Ord[Option[A]].contramap(tag.toScalaOption(_))
   }
 }

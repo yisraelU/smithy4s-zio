@@ -18,9 +18,9 @@ object RoundTripData extends ShapeTag.Companion[RoundTripData] {
   private def make(label: String, header: Option[String], query: Option[String], body: Option[String]): RoundTripData = RoundTripData(label, header, query, body)
 
   implicit val schema: Schema[RoundTripData] = struct[RoundTripData](
-    string.required[RoundTripData]("label", _.label).addHints(smithy.api.HttpLabel()),
-    string.optional[RoundTripData]("header", _.header).addHints(smithy.api.HttpHeader("HEADER")),
-    string.optional[RoundTripData]("query", _.query).addHints(smithy.api.HttpQuery("query")),
+    string.required[RoundTripData]("label", _.label).addHints(Hints.dynamic(ShapeId("smithy.api", "httpLabel"), smithy4s.Document.obj())),
+    string.optional[RoundTripData]("header", _.header).addHints(Hints.dynamic(ShapeId("smithy.api", "httpHeader"), smithy4s.Document.fromString("HEADER"))),
+    string.optional[RoundTripData]("query", _.query).addHints(Hints.dynamic(ShapeId("smithy.api", "httpQuery"), smithy4s.Document.fromString("query"))),
     string.optional[RoundTripData]("body", _.body),
   )(make).withId(id).addHints(hints)
 }

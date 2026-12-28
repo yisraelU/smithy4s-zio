@@ -16,7 +16,7 @@ class ToDoImpl(database: Database[Todo], host: String)
   ): Task[Todo] =
     database.insert { id =>
       Todo(
-        id = id,
+        id = Id(id),
         title = title,
         order = order,
         description = description,
