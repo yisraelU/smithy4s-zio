@@ -1,5 +1,6 @@
 package smithy4s.zio.http.internal.builders.server
 
+import smithy4s.capability.MonadThrowLike
 import smithy4s.http.{HttpEndpoint, HttpUnaryServerRouter, PathSegment}
 import smithy4s.kinds.FunctorAlgebra
 import smithy4s.zio.http.internal.{
@@ -12,82 +13,66 @@ import smithy4s.zio.http.internal.{
 }
 import smithy4s.zio.http.middleware.ServerEndpointMiddleware
 import smithy4s.zio.http.protocol.SimpleProtocolCodecs
-import smithy4s.zio.http.{HttpRoutes, ServerEndpointMiddleware, ServerHandler}
-import smithy4s.{Endpoint, ShapeTag, UnsupportedProtocolError, checkProtocol}
+import smithy4s.zio.http.EnvironmentServerEndpointMiddleware
+import smithy4s.{ShapeTag, UnsupportedProtocolError, checkProtocol}
 import zio.http.*
 import zio.http.codec.PathCodec
-import zio.{IO, Task, ZIO}
+import zio.{IO, RIO, ZIO}
 
+/**
+ * Builds the routes of a service.
+ *
+ * `R` is the environment the service implementation and the middleware
+ * need to answer a request. It is the environment of the routes built.
+ */
 class RouterBuilder[
     Alg[_[_, _, _, _, _]],
-    P
+    P,
+    R
 ] private[http] (
     protocolTag: ShapeTag[P],
     simpleProtocolCodecs: SimpleProtocolCodecs,
     service: smithy4s.Service[Alg],
-    impl: FunctorAlgebra[Alg, Task],
-    fe: PartialFunction[Throwable, Task[Throwable]],
-    middleware: ServerEndpointMiddleware =
-      Endpoint.Middleware.noop[ServerHandler],
-    onError: PartialFunction[Throwable, Task[Unit]] = PartialFunction.empty,
+    impl: FunctorAlgebra[Alg, RIO[R, *]],
+    fe: PartialFunction[Throwable, RIO[R, Throwable]],
+    middleware: EnvironmentServerEndpointMiddleware[R],
+    onError: PartialFunction[Throwable, RIO[R, Unit]] = PartialFunction.empty,
     encodeErrorsBeforeMiddleware: Boolean = false
 ) {
 
+  private def copy(
+      fe: PartialFunction[Throwable, RIO[R, Throwable]] = fe,
+      middleware: EnvironmentServerEndpointMiddleware[R] = middleware,
+      onError: PartialFunction[Throwable, RIO[R, Unit]] = onError,
+      encodeErrorsBeforeMiddleware: Boolean = encodeErrorsBeforeMiddleware
+  ): RouterBuilder[Alg, P, R] =
+    new RouterBuilder(
+      protocolTag,
+      simpleProtocolCodecs,
+      service,
+      impl,
+      fe,
+      middleware,
+      onError,
+      encodeErrorsBeforeMiddleware
+    )
+
   def mapErrors(
       fe: PartialFunction[Throwable, Throwable]
-  ): RouterBuilder[Alg, P] =
-    new RouterBuilder(
-      protocolTag,
-      simpleProtocolCodecs,
-      service,
-      impl,
-      fe andThen (e => ZIO.succeed(e)),
-      middleware,
-      onError,
-      encodeErrorsBeforeMiddleware
-    )
+  ): RouterBuilder[Alg, P, R] =
+    copy(fe = fe andThen (e => ZIO.succeed(e)))
 
   def flatMapErrors(
-      fe: PartialFunction[Throwable, Task[Throwable]]
-  ): RouterBuilder[Alg, P] =
-    new RouterBuilder(
-      protocolTag,
-      simpleProtocolCodecs,
-      service,
-      impl,
-      fe,
-      middleware,
-      onError,
-      encodeErrorsBeforeMiddleware
-    )
+      fe: PartialFunction[Throwable, RIO[R, Throwable]]
+  ): RouterBuilder[Alg, P, R] = copy(fe = fe)
 
   def middleware(
-      mid: ServerEndpointMiddleware
-  ): RouterBuilder[Alg, P] =
-    new RouterBuilder[Alg, P](
-      protocolTag,
-      simpleProtocolCodecs,
-      service,
-      impl,
-      fe,
-      mid,
-      onError,
-      encodeErrorsBeforeMiddleware
-    )
+      mid: EnvironmentServerEndpointMiddleware[R]
+  ): RouterBuilder[Alg, P, R] = copy(middleware = mid)
 
   def onError(
-      callback: PartialFunction[Throwable, Task[Unit]]
-  ): RouterBuilder[Alg, P] =
-    new RouterBuilder[Alg, P](
-      protocolTag,
-      simpleProtocolCodecs,
-      service,
-      impl,
-      fe,
-      middleware,
-      callback,
-      encodeErrorsBeforeMiddleware
-    )
+      callback: PartialFunction[Throwable, RIO[R, Unit]]
+  ): RouterBuilder[Alg, P, R] = copy(onError = callback)
 
   /**
    * When enabled, endpoint errors are encoded into responses before the
@@ -96,19 +81,9 @@ class RouterBuilder[
    */
   def withEncodeErrorsBeforeMiddleware(
       enabled: Boolean
-  ): RouterBuilder[Alg, P] =
-    new RouterBuilder[Alg, P](
-      protocolTag,
-      simpleProtocolCodecs,
-      service,
-      impl,
-      fe,
-      middleware,
-      onError,
-      enabled
-    )
+  ): RouterBuilder[Alg, P, R] = copy(encodeErrorsBeforeMiddleware = enabled)
 
-  def make: Either[UnsupportedProtocolError, HttpRoutes] =
+  def make: Either[UnsupportedProtocolError, Routes[R, Throwable]] =
     checkProtocol(service, protocolTag).left
       .map { error =>
         ProtocolErrors.enrich(error, service, protocolTag, isClient = false)
@@ -116,21 +91,22 @@ class RouterBuilder[
       // Making sure the router is evaluated lazily, so that all the compilation inside it
       // doesn't happen in case of a missing protocol
       .map { _ =>
-        implicit val monadThrow = zioMonadThrowLike[Any]
-        val errorHandler: ServerEndpointMiddleware =
+        implicit val monadThrow: MonadThrowLike[RIO[R, *]] =
+          zioMonadThrowLike[R]
+        val errorHandler: EnvironmentServerEndpointMiddleware[R] =
           ServerEndpointMiddleware.flatMapErrors(fe)
         // Apply error handler before and after user middleware
         // First: transforms service errors (allows non-contract → contract error conversion)
         // Second: handles errors thrown by middleware itself
-        val finalMiddleware: ServerEndpointMiddleware =
+        val finalMiddleware: EnvironmentServerEndpointMiddleware[R] =
           errorHandler.andThen(middleware).andThen(errorHandler)
 
-        val router: Request => Option[Task[Response]] =
+        val router: Request => Option[RIO[R, Response]] =
           HttpUnaryServerRouter(service, encodeErrorsBeforeMiddleware, onError)(
             impl,
             simpleProtocolCodecs.makeServerCodecs,
-            finalMiddleware.biject[Request => Task[Response]](handler =>
-              (request: Request) => ZIO.scoped(handler(request))
+            finalMiddleware.biject[Request => RIO[R, Response]](handler =>
+              (request: Request) => ZIO.scoped[R](handler(request))
             )(Handler.fromFunctionZIO[Request](_)),
             getMethod =
               (request: Request) => toSmithy4sHttpMethod(request.method),
@@ -139,7 +115,7 @@ class RouterBuilder[
               (request: Request, pathParams) => tagRequest(request, pathParams)
           )
 
-        val ir: Request => Task[Response] =
+        val ir: Request => RIO[R, Response] =
           router(_).getOrElse(ZIO.succeed(Response.status(Status.NotFound)))
         endpointRoutes(ir)
       }
@@ -152,7 +128,9 @@ class RouterBuilder[
    * path is passed to that service. Matching and decoding of the request is
    * still done by the smithy4s router behind every route.
    */
-  private def endpointRoutes(handle: Request => Task[Response]): HttpRoutes = {
+  private def endpointRoutes(
+      handle: Request => RIO[R, Response]
+  ): Routes[R, Throwable] = {
     val patterns = service.endpoints.toList.flatMap { endpoint =>
       HttpEndpoint.cast(endpoint.schema).toOption.map { httpEndpoint =>
         RoutePattern(
@@ -161,7 +139,7 @@ class RouterBuilder[
         )
       }
     }.distinct
-    val handler: Handler[Any, Throwable, (Unit, Request), Response] =
+    val handler: Handler[R, Throwable, (Unit, Request), Response] =
       Handler.fromFunctionZIO[(Unit, Request)](in => handle(in._2))
     Routes.fromIterable(patterns.map(Route.route(_)(handler)))
   }
@@ -189,7 +167,8 @@ class RouterBuilder[
     else append(prefix, PathCodec.trailing.transform(_ => ())(_ => Path.empty))
   }
 
-  def lift: IO[UnsupportedProtocolError, HttpRoutes] = ZIO.fromEither(make)
+  def lift: IO[UnsupportedProtocolError, Routes[R, Throwable]] =
+    ZIO.fromEither(make)
 
   /**
    * Builds the routes and sandboxes them, converting errors to HTTP responses.
@@ -200,7 +179,7 @@ class RouterBuilder[
    *
    * @return Either a protocol error or sandboxed routes ready for serving
    */
-  def makeApp: Either[UnsupportedProtocolError, Routes[Any, Response]] =
+  def makeApp: Either[UnsupportedProtocolError, Routes[R, Response]] =
     make.map(_.sandbox)
 
   /**
@@ -209,6 +188,6 @@ class RouterBuilder[
    *
    * @return ZIO effect that produces sandboxed routes ready for serving
    */
-  def liftApp: IO[UnsupportedProtocolError, Routes[Any, Response]] =
+  def liftApp: IO[UnsupportedProtocolError, Routes[R, Response]] =
     ZIO.fromEither(makeApp)
 }

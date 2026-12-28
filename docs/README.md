@@ -213,8 +213,10 @@ object Main extends ZIOAppDefault {
 ```
 
 The DSL methods are:
-- `routesWith(impl) { builder => ... }` - Returns `Either[Error, HttpRoutes]`
-- `routesAppWith(impl) { builder => ... }` - Returns `Either[Error, Routes[Any, Response]]` (sandboxed, ready for `Server.serve`)
+- `routesWith(impl) { builder => ... }` - Returns `Either[Error, Routes[R, Throwable]]`
+- `routesAppWith(impl) { builder => ... }` - Returns `Either[Error, Routes[R, Response]]` (sandboxed, ready for `Server.serve`)
+
+`R` is the environment the implementation needs; it is `Any` for an implementation in `Task`.
 
 ## Combining services
 
@@ -226,6 +228,80 @@ for {
   helloRoutes <- SimpleRestJsonBuilder.routes(HelloWorldImpl).liftApp
   otherRoutes <- SimpleRestJsonBuilder.routes(OtherImpl).liftApp
 } yield helloRoutes ++ otherRoutes
+```
+
+## Reading from the ZIO environment
+
+A service implementation can require an environment. The routes built from it
+require the same environment, so anything zio-http can supply per request,
+such as the context of a `HandlerAspect`, reaches the implementation.
+
+```scala mdoc:compile-only
+import example.hello._
+import smithy4s.zio.http.SimpleRestJsonBuilder
+import zio.http._
+import zio.{RIO, ZIO}
+
+final case class Caller(name: String)
+
+object GreeterImpl extends HelloWorldService[RIO[Caller, *]] {
+  def hello(name: String, town: Option[String]): RIO[Caller, Greeting] =
+    ZIO.serviceWith[Caller](caller => Greeting(s"Hello $name, from ${caller.name}!"))
+}
+
+val callerFromHeader: HandlerAspect[Any, Caller] =
+  HandlerAspect.interceptIncomingHandler(
+    Handler.fromFunction[Request] { request =>
+      (request, Caller(request.rawHeader("x-caller").getOrElse("unknown")))
+    }
+  )
+
+val routes: ZIO[Any, Throwable, Routes[Any, Response]] =
+  SimpleRestJsonBuilder
+    .routes(GreeterImpl)
+    .liftApp // Routes[Caller, Response]
+    .map(_ @@ callerFromHeader)
+```
+
+`flatMapErrors`, `onError` and `middleware` on the builder can use the same
+environment. Middleware written for handlers without an environment is adapted
+with `ServerEndpointMiddleware.widen`.
+
+## Typed errors
+
+The errors an operation declares in its Smithy model can be carried in the ZIO
+error channel instead of being raised as `Throwable`.
+
+On the server, implement `ErrorAware` and build the routes with
+`errorAwareRoutes`. An operation can then only fail with the errors it
+declares; anything else is a defect, which the server answers with a 500.
+
+```scala
+import example.todo._
+import example.todo.TodoServiceOperation.GetTodoError
+
+object TodoImpl extends TodoService.ErrorAware[IO] {
+  def getTodo(id: String): IO[GetTodoError, Todo] =
+    ZIO.fail(GetTodoError.TodoNotFoundCase(TodoNotFound(s"No todo with id $id")))
+  // ...
+}
+
+SimpleRestJsonBuilder.errorAwareRoutes(TodoImpl).liftApp
+```
+
+On the client, `liftErrorAware` (or `makeErrorAware`) gives calls that fail with
+a `ClientError`: `Modelled` holds an error the operation declares, and
+`Unmodelled` holds every other failure, such as a connection error or a
+response that cannot be decoded.
+
+```scala
+for {
+  todos <- SimpleRestJsonBuilder(TodoService).client(client).url(url).liftErrorAware
+  todo  <- todos.getTodo("1").catchAll {
+    case ClientError.Modelled(GetTodoError.TodoNotFoundCase(notFound)) => fallback(notFound)
+    case ClientError.Unmodelled(cause)                                 => ZIO.fail(cause)
+  }
+} yield todo
 ```
 
 ## Run Service

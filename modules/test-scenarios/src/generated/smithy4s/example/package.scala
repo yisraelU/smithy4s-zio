@@ -3,6 +3,8 @@ package smithy4s
 package object example {
   type PizzaAdminService[F[_]] = smithy4s.kinds.FunctorAlgebra[PizzaAdminServiceGen, F]
   val PizzaAdminService = PizzaAdminServiceGen
+  type LibraryService[F[_]] = smithy4s.kinds.FunctorAlgebra[LibraryServiceGen, F]
+  val LibraryService = LibraryServiceGen
   type Weather[F[_]] = smithy4s.kinds.FunctorAlgebra[WeatherGen, F]
   val Weather = WeatherGen
   type RecursiveInputService[F[_]] = smithy4s.kinds.FunctorAlgebra[RecursiveInputServiceGen, F]
