@@ -279,30 +279,81 @@ declares; anything else is a defect, which the server answers with a 500.
 ```scala
 import example.todo._
 import example.todo.TodoServiceOperation.GetTodoError
+import zio.{IO, UIO, ZIO}
 
-object TodoImpl extends TodoService.ErrorAware[IO] {
-  def getTodo(id: String): IO[GetTodoError, Todo] =
-    ZIO.fail(GetTodoError.TodoNotFoundCase(TodoNotFound(s"No todo with id $id")))
+class ErrorAwareToDoImpl(database: Database[Todo], host: String)
+    extends TodoService.ErrorAware[IO] {
+
+  // GetTodo declares TodoNotFound, so that is all it can fail with
+  def getTodo(id: Id): IO[GetTodoError, Todo] =
+    database
+      .get(id.value)
+      .orDie // a database failure is not declared by the operation
+      .someOrFail(GetTodoError.TodoNotFoundCase(TodoNotFound(s"Todo with id ${id.value} not found")))
+
+  // ListTodos declares no errors, so it cannot fail
+  def listTodos(): UIO[ListTodosOutput] =
+    database.list().orDie.map(ListTodosOutput(_))
+
   // ...
 }
-
-SimpleRestJsonBuilder.errorAwareRoutes(TodoImpl).liftApp
 ```
+
+The complete implementation is
+[`ErrorAwareToDoImpl`](../modules/examples/src/main/scala/smithy4s/zio/examples/todo/impl/ErrorAwareToDoImpl.scala).
+Its routes are built like any other:
+
+```scala mdoc:compile-only
+import example.todo._
+import smithy4s.zio.examples.todo.impl.{ErrorAwareToDoImpl, InMemoryDatabase, PrimaryKeyGen}
+import smithy4s.zio.http.SimpleRestJsonBuilder
+import zio.Task
+import zio.http.{Response, Routes}
+
+val routes: Task[Routes[Any, Response]] =
+  for {
+    db <- InMemoryDatabase.make[Todo](PrimaryKeyGen.default())
+    routes <- SimpleRestJsonBuilder
+      .errorAwareRoutes(new ErrorAwareToDoImpl(db, "http://localhost/todos"))
+      .liftApp
+  } yield routes
+```
+
+An implementation with typed errors can also read from the environment:
+`errorAwareRoutes` accepts `TodoService.ErrorAware[ZIO[R, *, *]]`.
 
 On the client, `liftErrorAware` (or `makeErrorAware`) gives calls that fail with
 a `ClientError`: `Modelled` holds an error the operation declares, and
 `Unmodelled` holds every other failure, such as a connection error or a
 response that cannot be decoded.
 
-```scala
-for {
-  todos <- SimpleRestJsonBuilder(TodoService).client(client).url(url).liftErrorAware
-  todo  <- todos.getTodo("1").catchAll {
-    case ClientError.Modelled(GetTodoError.TodoNotFoundCase(notFound)) => fallback(notFound)
-    case ClientError.Unmodelled(cause)                                 => ZIO.fail(cause)
-  }
-} yield todo
+```scala mdoc:compile-only
+import example.todo._
+import example.todo.TodoServiceOperation.GetTodoError
+import smithy4s.zio.http.{ClientError, SimpleRestJsonBuilder}
+import zio.http.{Client, URL}
+import zio.{Console, ZIO}
+
+val program: ZIO[Client, Throwable, Unit] =
+  for {
+    url <- ZIO.fromEither(URL.decode("http://localhost:8091"))
+    httpClient <- ZIO.service[Client]
+    todos <- SimpleRestJsonBuilder(TodoService).client(httpClient).url(url).liftErrorAware
+    _ <- todos.getTodo(Id("1")).foldZIO(
+      {
+        case ClientError.Modelled(GetTodoError.TodoNotFoundCase(notFound)) =>
+          Console.printLine(notFound.message)
+        case ClientError.Unmodelled(cause) =>
+          ZIO.fail(cause) // for example, retry on a connection failure instead
+      },
+      todo => Console.printLine(todo.title.toString)
+    )
+  } yield ()
 ```
+
+Both sides can be run from the examples module:
+`sbt "examples/runMain smithy4s.zio.examples.todo.ErrorAwareServerExample"` and
+`sbt "examples/runMain smithy4s.zio.examples.todo.ErrorAwareClientExample"`.
 
 ## Run Service
 

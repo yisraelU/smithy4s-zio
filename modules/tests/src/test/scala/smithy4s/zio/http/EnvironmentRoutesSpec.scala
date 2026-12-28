@@ -5,7 +5,7 @@ import smithy4s.example.LibraryServiceOperation.GetBookError
 import smithy4s.zio.http.middleware.ServerEndpointMiddleware
 import zio.http.*
 import zio.test.{Spec, TestEnvironment, ZIOSpecDefault, assertTrue}
-import zio.{RIO, Scope, ZEnvironment, ZIO}
+import zio.{RIO, Ref, Scope, ZEnvironment, ZIO}
 
 /**
  * Routes whose service implementation and middleware read from the ZIO
@@ -84,6 +84,41 @@ object EnvironmentRoutesSpec extends ZIOSpecDefault {
           response.status == Status.NotFound,
           body == """{"id":"alice"}"""
         )
+      },
+      test("onError reads the environment") {
+        for {
+          seen <- Ref.make(List.empty[String])
+          routes <- SimpleRestJsonBuilder
+            .routes(impl)
+            .onError { case error =>
+              ZIO.serviceWithZIO[Caller] { caller =>
+                seen.update(s"${caller.name}: ${error.getMessage}" :: _)
+              }
+            }
+            .liftApp
+          response <- run(routes, get("/books/1"), Caller("alice"))
+          messages <- seen.get
+        } yield assertTrue(
+          response.status == Status.InternalServerError,
+          messages == List("alice: no books")
+        )
+      },
+      test("error-tapping middleware reads the environment") {
+        for {
+          seen <- Ref.make(List.empty[String])
+          routes <- SimpleRestJsonBuilder
+            .routes(impl)
+            .middleware(
+              ServerEndpointMiddleware.tapErrors[Caller] { case error =>
+                ZIO.serviceWithZIO[Caller] { caller =>
+                  seen.update(s"${caller.name}: ${error.getMessage}" :: _)
+                }
+              }
+            )
+            .liftApp
+          _ <- run(routes, get("/books/1"), Caller("bob"))
+          messages <- seen.get
+        } yield assertTrue(messages == List("bob: no books"))
       },
       test("middleware written without an environment can be widened") {
         for {
