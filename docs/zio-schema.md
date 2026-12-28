@@ -30,24 +30,33 @@ The conversion runs each time `toZSchema` is called, so store the result in a `v
 
 ## Using the codecs
 
-With a ZIO Schema in scope, derive a codec in the usual ZIO Schema way:
+With a ZIO Schema in scope, derive a codec in the usual ZIO Schema way. Here the Protobuf codec round-trips a value:
 
 ```scala mdoc:silent
-import zio.schema.codec.{JsonCodec, ProtobufCodec}
+import zio.schema.codec.ProtobufCodec
 
-val jsonCodec     = JsonCodec.schemaBasedBinaryCodec[Greeting]
 val protobufCodec = ProtobufCodec.protobufCodec[Greeting]
-
-val greeting = Greeting("Hello Sam!")
-val json     = jsonCodec.encode(greeting)
+val greeting      = Greeting("Hello Sam!")
+val bytes         = protobufCodec.encode(greeting)
 ```
 
 ```scala mdoc
-new String(json.toArray, "UTF-8")
-jsonCodec.decode(json)
-
-protobufCodec.decode(protobufCodec.encode(greeting))
+bytes.size
+protobufCodec.decode(bytes)
 ```
+
+The JSON codec works the same way:
+
+```scala mdoc:compile-only
+import zio.schema.codec.JsonCodec
+
+val jsonCodec = JsonCodec.schemaBasedBinaryCodec[Greeting]
+
+val json    = jsonCodec.encode(greeting) // {"message":"Hello Sam!"}
+val decoded = jsonCodec.decode(json)     // Right(Greeting("Hello Sam!"))
+```
+
+`zio-schema-json` @ZIO_SCHEMA_VERSION@ depends on a `zio-json` release that requires Java 17 or later.
 
 A longer example, covering collections and schema introspection, is in [ZSchemaExample.scala](https://github.com/yisraelU/smithy4s-zio/blob/main/modules/examples/src/main/scala/smithy4s/zio/examples/zschema/ZSchemaExample.scala). Run it with:
 
