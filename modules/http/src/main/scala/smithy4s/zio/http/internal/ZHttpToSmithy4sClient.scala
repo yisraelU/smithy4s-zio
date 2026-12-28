@@ -2,7 +2,7 @@ package smithy4s.zio.http.internal
 
 import smithy4s.client.UnaryLowLevelClient
 import zio.http.{Client, Request, Response}
-import zio.{Task, ZIO}
+import zio.Task
 
 private[http] object ZHttpToSmithy4sClient {
 
@@ -13,9 +13,9 @@ private[http] object ZHttpToSmithy4sClient {
       def run[Output](request: Request)(
           cb: Response => Task[Output]
       ): Task[Output] =
-        // The response is decoded in full by the callback, so the
-        // connection can be released as soon as it returns.
-        ZIO.scoped(client.request(request).flatMap(cb))
+        // The callback decodes the whole body, so the response is read
+        // in full and its connection released before the callback runs.
+        client.batched(request).flatMap(cb)
     }
   }
 }

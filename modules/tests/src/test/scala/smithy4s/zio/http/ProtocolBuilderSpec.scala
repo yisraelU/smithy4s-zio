@@ -11,7 +11,7 @@ object ProtocolBuilderSpec extends ZIOSpecDefault {
 
   private val client = Client.default
 
-  override def spec: Spec[TestEnvironment with Scope, Any] =
+  override def spec: Spec[TestEnvironment & Scope, Any] =
     suite("protocol builder checks")(
       test(
         "SimpleProtocolBuilder (client) fails when the protocol is not present"

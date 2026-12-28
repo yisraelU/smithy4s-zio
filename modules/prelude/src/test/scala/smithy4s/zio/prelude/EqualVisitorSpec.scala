@@ -14,7 +14,7 @@ object EqualVisitorSpec extends zio.test.ZIOSpecDefault {
 
   def visitor[A]: Schema[A] => Equal[A] = SchemaVisitorEqual.fromSchema(_)
 
-  override def spec: Spec[TestEnvironment with Scope, Any] = {
+  override def spec: Spec[TestEnvironment & Scope, Any] = {
     suite("EqualVisitorSpec")(
       test("int") {
         val schema: Schema[Int] = int

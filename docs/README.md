@@ -139,7 +139,7 @@ Implement your service by extending the generated Service trait. Wire up routes 
 
 ```scala mdoc:silent
 import example.hello._
-import zio.{Task, ZIO,ZIOAppDefault, ExitCode, URIO}
+import zio.{Task, ZIO, ZIOAppDefault}
 import zio.http._
 import com.comcast.ip4s._
 import smithy4s.zio.http.SimpleRestJsonBuilder
@@ -166,10 +166,9 @@ object Main extends ZIOAppDefault {
     } yield routes
   }
 
-  override def run: URIO[Any, ExitCode] = {
+  override def run: Task[Nothing] = {
     app
       .flatMap(Server.serve(_).provide(Server.defaultWithPort(port.value)))
-      .exitCode
   }
 }
 ```
@@ -181,7 +180,7 @@ You can also use the builder-style DSL for more declarative configuration:
 ```scala mdoc:compile-only
 import smithy4s.zio.http.SimpleRestJsonBuilder._
 import example.hello._
-import zio.{Task, ZIO, ZIOAppDefault, ExitCode, URIO}
+import zio.{Task, ZIO, ZIOAppDefault}
 import zio.http._
 import com.comcast.ip4s._
 
@@ -204,10 +203,9 @@ object Main extends ZIOAppDefault {
     } yield routes
   }
 
-  override def run: URIO[Any, ExitCode] = {
+  override def run: Task[Nothing] = {
     app
       .flatMap(Server.serve(_).provide(Server.defaultWithPort(port.value)))
-      .exitCode
   }
 }
 ```
@@ -262,7 +260,7 @@ object ClientImpl extends ZIOAppDefault {
   )
 
   override def run: ZIO[Any & ZIOAppArgs & Scope, Any, Any] =
-    program.exitCode.provide(Client.default)
+    program.provide(Client.default)
 
 }
 ```

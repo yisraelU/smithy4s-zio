@@ -23,7 +23,7 @@ import zio.{Scope, Task, ZIO}
 
 object ServiceBuilderZIOHttpSpec extends ZIOSpecDefault {
 
-  override def spec: Spec[TestEnvironment with Scope, Any] =
+  override def spec: Spec[TestEnvironment & Scope, Any] =
     suite("tests service oriented customizations")(
       test("Capable of altering the URI path of an endpoint") {
         val serviceImpl: HelloWorldAuthService[Task] =

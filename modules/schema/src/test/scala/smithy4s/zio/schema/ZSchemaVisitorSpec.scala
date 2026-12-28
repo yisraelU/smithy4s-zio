@@ -64,7 +64,7 @@ object ZSchemaVisitorSpec extends zio.test.ZIOSpecDefault {
     }
   }
 
-  override def spec: Spec[TestEnvironment with Scope, Any] = {
+  override def spec: Spec[TestEnvironment & Scope, Any] = {
     suite("ZSchemaVisitorSpec")(
       test("int") {
         val schema: Schema[Int] = int
