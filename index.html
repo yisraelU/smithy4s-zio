@@ -191,9 +191,9 @@
         <p>This library is currently available for Scala binary versions 2.13 and 3.1.</p>
         <p>To use the latest version, include the following in your <code>build.sbt</code>:</p>
         <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http&quot;</span><span> % </span><span class="string-literal">&quot;0.0.10&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http&quot;</span><span> % </span><span class="string-literal">&quot;0.0.11&quot;</span><span>
 )</span></code></pre>
-        <p>The snapshot version is available via the Sonatype snapshots repository: <code>0.0.10.</code></p>
+        <p>The snapshot version is available via the Sonatype snapshots repository: <code>0.0.11.</code></p>
         
         <h3 id="http-server-and-client-quickstart-borrows-from-smithy4s-example" class="section"><a class="anchor-link left" href="#http-server-and-client-quickstart-borrows-from-smithy4s-example"><i class="icofont-laika link">&#xef71;</i></a>Http Server and Client Quickstart (borrows from Smithy4s example)</h3>
         <p>Below is a quick example of smithy4s in action.
@@ -213,7 +213,7 @@
   .</span><span class="identifier">enablePlugins</span><span>(</span><span class="type-name">Smithy4sCodegenPlugin</span><span>)
   .</span><span class="identifier">settings</span><span>(
     </span><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-      </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http&quot;</span><span> % </span><span class="string-literal">&quot;0.0.10&quot;</span><span>
+      </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http&quot;</span><span> % </span><span class="string-literal">&quot;0.0.11&quot;</span><span>
     )
   )</span></code></pre>
         
@@ -387,7 +387,7 @@ structure Greeting {
         <h3 id="setup" class="section"><a class="anchor-link left" href="#setup"><i class="icofont-laika link">&#xef71;</i></a>Setup</h3>
         <p>Add the schema module to your <code>build.sbt</code>:</p>
         <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-schema&quot;</span><span> % </span><span class="string-literal">&quot;0.0.10&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-schema&quot;</span><span> % </span><span class="string-literal">&quot;0.0.11&quot;</span><span>,
   </span><span class="string-literal">&quot;dev.zio&quot;</span><span> %% </span><span class="string-literal">&quot;zio-schema-json&quot;</span><span> % </span><span class="string-literal">&quot;1.7.6&quot;</span><span>,      </span><span class="comment">// For JSON codec
 </span><span>  </span><span class="string-literal">&quot;dev.zio&quot;</span><span> %% </span><span class="string-literal">&quot;zio-schema-protobuf&quot;</span><span> % </span><span class="string-literal">&quot;1.7.6&quot;</span><span>   </span><span class="comment">// For Protobuf codec
 </span><span>)</span></code></pre>
