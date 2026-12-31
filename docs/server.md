@@ -36,6 +36,18 @@ val serve =
     .flatMap(routes => Server.serve(routes).provide(Server.default))
 ```
 
+To build the routes and serve them in one step, finish the builder with `serve`. It needs a ZIO Http `Server` and never completes:
+
+```scala mdoc:compile-only
+import zio.http.Server
+
+val serve =
+  SimpleRestJsonBuilder
+    .routes(HelloWorldImpl)
+    .serve
+    .provide(Server.defaultWithPort(9000))
+```
+
 ## Combining services
 
 Each endpoint becomes its own ZIO Http route, declaring the endpoint's method and path. The routes of several services, or of a service and hand-written routes, can therefore be combined with `++`:
@@ -47,6 +59,34 @@ val health = Routes(Method.GET / "health" -> handler(Response.ok))
 
 val combined =
   SimpleRestJsonBuilder.routes(HelloWorldImpl).liftApp.map(_ ++ health)
+```
+
+## API documentation
+
+Smithy4s generates an OpenAPI specification for every `@simpleRestJson` service when it generates the Scala code. The `smithy4s-zio-http-swagger` module serves those specifications with Swagger UI:
+
+```scala
+libraryDependencies += "io.github.yisraelu" %% "smithy4s-zio-http-swagger" % "@VERSION@"
+```
+
+`docs` takes the services to document and returns routes that you combine with the service routes. The documentation is then available at `/docs`:
+
+```scala mdoc:compile-only
+import smithy4s.zio.http.swagger.docs
+
+val withDocs =
+  SimpleRestJsonBuilder
+    .routes(HelloWorldImpl)
+    .liftApp
+    .map(_ ++ docs(HelloWorldService))
+```
+
+Pass several services to list them all in one page, and use `withPath` to serve the documentation somewhere else:
+
+```scala mdoc:compile-only
+import smithy4s.zio.http.swagger.docs
+
+val internalDocs = docs.withPath("internal/api-docs")(HelloWorldService)
 ```
 
 ## Handling errors

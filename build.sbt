@@ -37,6 +37,7 @@ lazy val allModules = Seq(
   prelude,
   schema,
   http,
+  `http-swagger`,
   examples,
   scenarios,
   `compliance-tests`,
@@ -124,6 +125,18 @@ lazy val http = (projectMatrix in file("modules/http"))
   )
   .enablePlugins(ScalafixPlugin)
 
+lazy val `http-swagger` = (projectMatrix in file("modules/http-swagger"))
+  .jvmPlatform(latest2ScalaVersions)
+  .settings(
+    name := s"$projectPrefix-http-swagger",
+    libraryDependencies ++= Seq(
+      Dependencies.Smithy4s.core.value,
+      Dependencies.ZIO.http,
+      Dependencies.Webjars.swaggerUi
+    )
+  )
+  .enablePlugins(ScalafixPlugin)
+
 lazy val docs = projectMatrix
   .in(file("site"))
   .jvmPlatform(List(Scala213))
@@ -165,7 +178,7 @@ lazy val examples = (projectMatrix in file("modules/examples"))
     ),
     Compile / smithy4sAllowedNamespaces := List("example.todo", "example.hello")
   )
-  .dependsOn(http, schema)
+  .dependsOn(http, `http-swagger`, schema)
   .enablePlugins(Smithy4sCodegenPlugin, NoPublishPlugin)
 
 lazy val transformers = (projectMatrix in file("modules/transformers"))
@@ -187,6 +200,8 @@ lazy val tests = (projectMatrix in file("modules/tests"))
   .jvmPlatform(List(Scala213))
   .dependsOn(
     http,
+    `http-swagger`,
+    examples % "test->compile",
     scenarios % "test->compile",
     `compliance-tests` % "test->compile",
     transformers % "test -> compile"
