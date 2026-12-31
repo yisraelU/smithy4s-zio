@@ -23,6 +23,27 @@ val helloClient: ZIO[Client, Throwable, HelloWorldService[Task]] =
 - `url` sets the base URL. Without it the client calls `http://localhost:8080`.
 - `lift` returns the client in a ZIO effect. `make` returns an `Either`. Both fail with an `UnsupportedProtocolError` when the service is not annotated with `@simpleRestJson`.
 
+## As a layer
+
+`clientLayer` builds the client from the ZIO Http `Client` in the environment and provides it as a layer, so the rest of the application can depend on the generated service:
+
+```scala mdoc:compile-only
+import zio.ZLayer
+import zio.http.URL
+
+val helloLayer: ZLayer[Client, Throwable, HelloWorldService[Task]] =
+  ZLayer
+    .fromZIO(ZIO.fromEither(URL.decode("https://api.example.com")))
+    .flatMap(url => SimpleRestJsonBuilder(HelloWorldService).clientLayer(url.get))
+
+val greeting =
+  ZIO
+    .serviceWithZIO[HelloWorldService[Task]](_.hello("Sam", None))
+    .provide(Client.default, helloLayer)
+```
+
+When you already hold a `Client`, `SimpleRestJsonBuilder(HelloWorldService).client(client).layer` does the same without an environment. `errorAwareClientLayer` and `errorAwareLayer` are the [typed-error](#typed-errors) variants.
+
 ## Calling operations
 
 The client's operations return `Task[A]`. Each call reads its response in full and releases the connection before it completes, so there is no `Scope` to manage:

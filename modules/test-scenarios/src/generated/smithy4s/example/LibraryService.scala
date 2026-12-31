@@ -6,6 +6,8 @@ import smithy4s.Schema
 import smithy4s.Service
 import smithy4s.ShapeId
 import smithy4s.Transformation
+import smithy4s.kinds.BiFunctorAlgebra
+import smithy4s.kinds.FunctorAlgebra
 import smithy4s.kinds.PolyFunction5
 import smithy4s.kinds.toPolyFunction5.const5
 import smithy4s.schema.ErrorSchema
@@ -22,7 +24,6 @@ trait LibraryServiceGen[F[_, _, _, _, _]] {
   /** HTTP GET /whoami */
   def whoAmI(): F[Unit, Nothing, WhoAmIOutput, Nothing, Nothing]
 
-  final def transform: Transformation.PartiallyApplied[LibraryServiceGen[F]] = Transformation.of[LibraryServiceGen[F]](this)
 }
 
 object LibraryServiceGen extends Service.Mixin[LibraryServiceGen, LibraryServiceOperation] {
@@ -31,8 +32,8 @@ object LibraryServiceGen extends Service.Mixin[LibraryServiceGen, LibraryService
   val version: String = "0.0.1"
 
   val hints: Hints = Hints(
-    alloy.SimpleRestJson(),
-  ).lazily
+    Hints.dynamic(ShapeId("alloy", "simpleRestJson"), smithy4s.Document.obj()),
+  )
 
   def apply[F[_]](implicit F: Impl[F]): F.type = F
 
@@ -58,6 +59,18 @@ object LibraryServiceGen extends Service.Mixin[LibraryServiceGen, LibraryService
 
   type GetBookError = LibraryServiceOperation.GetBookError
   val GetBookError = LibraryServiceOperation.GetBookError
+
+  implicit final class TransformFunctorOps[F[_]](private val alg: FunctorAlgebra[LibraryServiceGen, F]) extends AnyVal {
+    def transform: Transformation.PartiallyApplied[FunctorAlgebra[LibraryServiceGen, F]] = Transformation.of(alg)
+  }
+
+  implicit final class TransformBifunctorOps[F[_, _]](private val alg: BiFunctorAlgebra[LibraryServiceGen, F]) extends AnyVal {
+    def transform: Transformation.PartiallyApplied[BiFunctorAlgebra[LibraryServiceGen, F]] = Transformation.of(alg)
+  }
+
+  implicit final class TransformOps[F[_, _, _, _, _]](private val alg: LibraryServiceGen[F]) extends AnyVal {
+    def transform: Transformation.PartiallyApplied[LibraryServiceGen[F]] = Transformation.of(alg)
+  }
 }
 
 sealed trait LibraryServiceOperation[Input, Err, Output, StreamedInput, StreamedOutput] {
@@ -91,7 +104,7 @@ object LibraryServiceOperation {
       .withInput(GetBookInput.schema)
       .withError(GetBookError.errorSchema)
       .withOutput(Book.schema)
-      .withHints(smithy.api.Http(method = smithy.api.NonEmptyString("GET"), uri = smithy.api.NonEmptyString("/books/{id}"), code = 200), smithy.api.Readonly())
+      .withHints(Hints.dynamic(ShapeId("smithy.api", "http"), smithy4s.Document.obj("method" -> smithy4s.Document.fromString("GET"), "uri" -> smithy4s.Document.fromString("/books/{id}"))), Hints.dynamic(ShapeId("smithy.api", "readonly"), smithy4s.Document.obj()))
     def wrap(input: GetBookInput): GetBook = GetBook(input)
   }
   sealed trait GetBookError extends scala.Product with scala.Serializable { self =>
@@ -170,7 +183,7 @@ object LibraryServiceOperation {
     val schema: OperationSchema[Unit, Nothing, WhoAmIOutput, Nothing, Nothing] = Schema.operation(ShapeId("smithy4s.example", "WhoAmI"))
       .withInput(unit)
       .withOutput(WhoAmIOutput.schema)
-      .withHints(smithy.api.Http(method = smithy.api.NonEmptyString("GET"), uri = smithy.api.NonEmptyString("/whoami"), code = 200), smithy.api.Readonly())
+      .withHints(Hints.dynamic(ShapeId("smithy.api", "http"), smithy4s.Document.obj("method" -> smithy4s.Document.fromString("GET"), "uri" -> smithy4s.Document.fromString("/whoami"))), Hints.dynamic(ShapeId("smithy.api", "readonly"), smithy4s.Document.obj()))
     def wrap(input: Unit): WhoAmI = WhoAmI()
   }
 }

@@ -11,7 +11,7 @@ Global / onChangedBuildSource := ReloadOnSourceChanges
 
 val Scala213 = "2.13.18"
 
-val Scala3 = "3.9.0"
+val Scala3 = "3.10.1"
 val latest2ScalaVersions = List(Scala213, Scala3)
 ThisBuild / scalaVersion := Scala213 // the default Scala
 // Scala 3.9 and the scalafix runtime both need at least Java 17.
@@ -37,6 +37,7 @@ lazy val allModules = Seq(
   prelude,
   schema,
   http,
+  `http-swagger`,
   examples,
   scenarios,
   `compliance-tests`,
@@ -124,6 +125,18 @@ lazy val http = (projectMatrix in file("modules/http"))
   )
   .enablePlugins(ScalafixPlugin)
 
+lazy val `http-swagger` = (projectMatrix in file("modules/http-swagger"))
+  .jvmPlatform(latest2ScalaVersions)
+  .settings(
+    name := s"$projectPrefix-http-swagger",
+    libraryDependencies ++= Seq(
+      Dependencies.Smithy4s.core.value,
+      Dependencies.ZIO.http,
+      Dependencies.Webjars.swaggerUi
+    )
+  )
+  .enablePlugins(ScalafixPlugin)
+
 lazy val docs = projectMatrix
   .in(file("site"))
   .jvmPlatform(List(Scala213))
@@ -165,7 +178,7 @@ lazy val examples = (projectMatrix in file("modules/examples"))
     ),
     Compile / smithy4sAllowedNamespaces := List("example.todo", "example.hello")
   )
-  .dependsOn(http, schema)
+  .dependsOn(http, `http-swagger`, schema)
   .enablePlugins(Smithy4sCodegenPlugin, NoPublishPlugin)
 
 lazy val transformers = (projectMatrix in file("modules/transformers"))
@@ -187,6 +200,8 @@ lazy val tests = (projectMatrix in file("modules/tests"))
   .jvmPlatform(List(Scala213))
   .dependsOn(
     http,
+    `http-swagger`,
+    examples % "test->compile",
     scenarios % "test->compile",
     `compliance-tests` % "test->compile",
     transformers % "test -> compile"

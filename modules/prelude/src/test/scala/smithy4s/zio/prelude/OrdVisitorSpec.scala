@@ -5,7 +5,8 @@ import smithy4s.schema.Schema.*
 import smithy4s.zio.prelude.HashTestUtils.*
 import smithy4s.zio.prelude.testcases.*
 import smithy4s.zio.prelude.testcases.IntOrString.*
-import smithy4s.{Blob, Timestamp}
+import smithy4s.Blob
+import smithy4s.time.Timestamp
 import zio.Scope
 import zio.prelude.Ord
 import zio.test.{Spec, TestEnvironment, assertTrue}
@@ -18,9 +19,43 @@ object OrdVisitorSpec extends zio.test.ZIOSpecDefault {
     suite("OrdVisitorSpec")(
       test("timestamps are ordered by nanoseconds within a second") {
         val ord = SchemaVisitorOrd.fromSchema(smithy4s.schema.Schema.timestamp)
-        val earlier = smithy4s.Timestamp(1000L, 1)
-        val later = smithy4s.Timestamp(1000L, 2)
+        val earlier = smithy4s.time.Timestamp(1000L, 1)
+        val later = smithy4s.time.Timestamp(1000L, 2)
         assertTrue(ord.compare(earlier, later) == zio.prelude.Ordering.LessThan)
+      },
+      test("local dates, local times and durations are ordered by value") {
+        import smithy4s.time.{LocalDate, LocalTime}
+        import scala.concurrent.duration.*
+        assertTrue(
+          visitor(localdate).compare(
+            LocalDate(2025, 8, 15),
+            LocalDate(2025, 8, 16)
+          ) == zio.prelude.Ordering.LessThan,
+          visitor(localtime).compare(
+            LocalTime(13, 0, 0, 2),
+            LocalTime(13, 0, 0, 1)
+          ) == zio.prelude.Ordering.GreaterThan,
+          visitor(duration).compare(
+            1.second,
+            1001.millis
+          ) == zio.prelude.Ordering.LessThan
+        )
+      },
+      test("offset date times are ordered by instant before offset") {
+        import smithy4s.time.{OffsetDateTime, ZoneOffset}
+        val ord = visitor(offsetdatetime)
+        val midnightUtc = OffsetDateTime(1970, 1, 1)
+        val sameInstant =
+          OffsetDateTime(1970, 1, 1, hour = 2, offset = ZoneOffset.hours(2))
+        val hourEarlier =
+          OffsetDateTime(1970, 1, 1, hour = 1, offset = ZoneOffset.hours(2))
+        assertTrue(
+          ord
+            .compare(hourEarlier, midnightUtc) == zio.prelude.Ordering.LessThan,
+          ord
+            .compare(midnightUtc, sameInstant) == zio.prelude.Ordering.LessThan,
+          ord.compare(sameInstant, sameInstant) == zio.prelude.Ordering.Equals
+        )
       },
       test("int") {
         val schema: Schema[Int] = int

@@ -17,7 +17,7 @@ import smithy4s.zio.http.EnvironmentServerEndpointMiddleware
 import smithy4s.{ShapeTag, UnsupportedProtocolError, checkProtocol}
 import zio.http.*
 import zio.http.codec.PathCodec
-import zio.{IO, RIO, ZIO}
+import zio.{EnvironmentTag, HasNoScope, IO, RIO, ZIO}
 
 /**
  * Builds the routes of a service.
@@ -190,4 +190,10 @@ class RouterBuilder[
    */
   def liftApp: IO[UnsupportedProtocolError, Routes[R, Response]] =
     ZIO.fromEither(makeApp)
+
+  def serve(implicit
+      tag: EnvironmentTag[R],
+      noScope: HasNoScope[R]
+  ): ZIO[R & Server, UnsupportedProtocolError, Nothing] =
+    liftApp.flatMap(routes => Server.serve[R](routes))
 }

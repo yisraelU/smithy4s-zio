@@ -2,10 +2,19 @@ package smithy4s.zio.schema
 
 import smithy4s.schema.Schema
 import smithy4s.schema.Schema.*
-import smithy4s.{Blob, Document, ShapeId, Timestamp}
+import smithy4s.{Blob, Document, ShapeId}
+import smithy4s.time.{
+  LocalDate,
+  LocalTime,
+  OffsetDateTime,
+  Timestamp,
+  ZoneOffset
+}
 import zio.Scope
 import zio.schema.{Schema => ZSchema}
 import zio.test.{Spec, TestEnvironment, assertTrue}
+
+import scala.concurrent.duration.Duration
 
 object ZSchemaVisitorSpec extends zio.test.ZIOSpecDefault {
 
@@ -175,6 +184,30 @@ object ZSchemaVisitorSpec extends zio.test.ZIOSpecDefault {
         assertTrue(
           json == """{"intValue":1}""",
           codec.decode(codec.encode(value)) == Right(value)
+        )
+      },
+      test("smithy4s local date, local time and offset date time") {
+        assertTrue(
+          roundtrip(visitor(localdate), LocalDate(2025, 8, 15)),
+          roundtrip(visitor(localtime), LocalTime(13, 26, 51, 123456789)),
+          roundtrip(
+            visitor(offsetdatetime),
+            OffsetDateTime(1000L, 123456789, ZoneOffset.hours(2))
+          ),
+          zio.schema.DynamicValue.fromSchemaAndValue(
+            visitor(offsetdatetime),
+            OffsetDateTime(2025, 8, 15, 20, 26, 51, 0, ZoneOffset.hours(2))
+          ) == zio.schema.DynamicValue.Primitive(
+            java.time.OffsetDateTime.parse("2025-08-15T20:26:51+02:00"),
+            zio.schema.StandardType.OffsetDateTimeType
+          )
+        )
+      },
+      test("duration") {
+        val zschema = visitor(duration)
+        assertTrue(
+          roundtrip(zschema, Duration.fromNanos(86400000000001L): Duration),
+          !roundtrip(zschema, Duration.Inf)
         )
       },
       test("smithy4s timestamp keeps nanoseconds") {

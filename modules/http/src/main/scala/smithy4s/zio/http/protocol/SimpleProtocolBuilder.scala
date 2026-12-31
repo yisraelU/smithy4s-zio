@@ -6,7 +6,8 @@ import smithy4s.zio.http.internal.builders.client.ClientBuilder
 import smithy4s.zio.http.internal.builders.server.RouterBuilder
 import smithy4s.{Endpoint, ShapeTag, Transformation, UnsupportedProtocolError}
 import zio.http.*
-import zio.{RIO, ZIO}
+import smithy4s.zio.http.ClientIO
+import zio.{RIO, Tag, Task, ZIO, ZLayer}
 
 /**
  * Abstract construct helping the construction of routers and clients
@@ -132,6 +133,24 @@ abstract class SimpleProtocolBuilder[P](
 
     def client(client: Client) =
       new ClientBuilder[Alg, P](simpleProtocolCodecs, client, service)
+
+    def clientLayer(url: URL)(implicit
+        tag: Tag[service.Impl[Task]]
+    ): ZLayer[Client, UnsupportedProtocolError, service.Impl[Task]] =
+      ZLayer.fromZIO(
+        ZIO.serviceWithZIO[Client](client(_).url(url).lift)
+      )
+
+    def errorAwareClientLayer(url: URL)(implicit
+        tag: Tag[service.ErrorAware[ClientIO]]
+    ): ZLayer[
+      Client,
+      UnsupportedProtocolError,
+      service.ErrorAware[ClientIO]
+    ] =
+      ZLayer.fromZIO(
+        ZIO.serviceWithZIO[Client](client(_).url(url).liftErrorAware)
+      )
 
   }
 }
