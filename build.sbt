@@ -138,6 +138,8 @@ lazy val docs = project
   .in(file("site"))
   .enablePlugins(TypelevelSitePlugin)
   .settings(
+    tlSiteHelium := tlSiteHelium.value.site
+      .internalJS(laika.ast.Path.Root / "external-links.js"),
     mdocVariables ++= Map(
       "SMITHY4S_VERSION" -> Dependencies.Smithy4s.version.value,
       "ZIO_SCHEMA_VERSION" -> Dependencies.ZIO.schemaVersion
