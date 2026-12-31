@@ -126,9 +126,7 @@
         <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">bytes</span><span>.</span><span class="identifier">size</span><span>
 </span><span class="comment">// res0: Int = 12
 </span><span class="identifier">protobufCodec</span><span>.</span><span class="identifier">decode</span><span>(</span><span class="identifier">bytes</span><span>)
-</span><span class="comment">// res1: Either[zio.schema.codec.DecodeError, Greeting] = Right(
-//   value = Greeting(message = &quot;Hello Sam!&quot;)
-// )</span></code></pre>
+</span><span class="comment">// res1: Either[DecodeError, Greeting] = Right(Greeting(&quot;Hello Sam!&quot;))</span></code></pre>
         <p>The JSON codec works the same way:</p>
         <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.</span><span class="identifier">schema</span><span>.</span><span class="identifier">codec</span><span>.</span><span class="type-name">JsonCodec</span><span>
 

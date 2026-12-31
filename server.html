@@ -151,7 +151,7 @@
   </span><span class="type-name">SimpleRestJsonBuilder</span><span>
     .</span><span class="identifier">routes</span><span>(</span><span class="type-name">HelloWorldImpl</span><span>)
     .</span><span class="identifier">liftApp</span><span>
-    .</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">routes</span><span> =&gt; </span><span class="type-name">Server</span><span>.</span><span class="identifier">serve</span><span>(</span><span class="identifier">routes</span><span>).</span><span class="identifier">provide</span><span>(</span><span class="type-name">Server</span><span>.</span><span class="keyword">default</span><span>))</span></code></pre>
+    .</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">routes</span><span> =&gt; </span><span class="type-name">Server</span><span>.</span><span class="identifier">serve</span><span>(</span><span class="identifier">routes</span><span>).</span><span class="identifier">provide</span><span>(</span><span class="type-name">Server</span><span>.</span><span class="identifier">default</span><span>))</span></code></pre>
         <p>To build the routes and serve them in one step, finish the builder with <code>serve</code>. It needs a ZIO Http <code>Server</code> and never completes:</p>
         <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.</span><span class="identifier">http</span><span>.</span><span class="type-name">Server</span><span>
 
@@ -278,7 +278,7 @@
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">routes</span><span>: </span><span class="type-name">Task</span><span>[</span><span class="type-name">Routes</span><span>[</span><span class="type-name">Any</span><span>, </span><span class="type-name">Response</span><span>]] =
   </span><span class="keyword">for</span><span> {
-    </span><span class="identifier">db</span><span> &lt;- </span><span class="type-name">InMemoryDatabase</span><span>.</span><span class="identifier">make</span><span>[</span><span class="type-name">Todo</span><span>](</span><span class="type-name">PrimaryKeyGen</span><span>.</span><span class="keyword">default</span><span>())
+    </span><span class="identifier">db</span><span> &lt;- </span><span class="type-name">InMemoryDatabase</span><span>.</span><span class="identifier">make</span><span>[</span><span class="type-name">Todo</span><span>](</span><span class="type-name">PrimaryKeyGen</span><span>.</span><span class="identifier">default</span><span>())
     </span><span class="identifier">routes</span><span> &lt;- </span><span class="type-name">SimpleRestJsonBuilder</span><span>
       .</span><span class="identifier">errorAwareRoutes</span><span>(</span><span class="keyword">new</span><span> </span><span class="type-name">ErrorAwareToDoImpl</span><span>(</span><span class="identifier">db</span><span>, </span><span class="string-literal">&quot;http://localhost/todos&quot;</span><span>))
       .</span><span class="identifier">liftApp</span><span>
