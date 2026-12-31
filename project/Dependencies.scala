@@ -81,7 +81,7 @@ object Dependencies {
   }
 
   object ZIO {
-    val zioVersion = "2.1.28"
+    val zioVersion = "2.2.0"
     val schemaVersion = "1.9.2"
     val core = "dev.zio" %% "zio" % zioVersion
 
