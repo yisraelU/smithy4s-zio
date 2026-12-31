@@ -172,7 +172,7 @@
         
         <h2 id="api-documentation" class="section"><a class="anchor-link left" href="#api-documentation"><i class="icofont-laika link">&#xef71;</i></a>API documentation</h2>
         <p>Smithy4s generates an OpenAPI specification for every <code>@simpleRestJson</code> service when it generates the Scala code. The <code>smithy4s-zio-http-swagger</code> module serves those specifications with Swagger UI:</p>
-        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http-swagger&quot;</span><span> % </span><span class="string-literal">&quot;0.0.13&quot;</span></code></pre>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http-swagger&quot;</span><span> % </span><span class="string-literal">&quot;0.0.14&quot;</span></code></pre>
         <p><code>docs</code> takes the services to document and returns routes that you combine with the service routes. The documentation is then available at <code>/docs</code>:</p>
         <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">smithy4s</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="identifier">http</span><span>.</span><span class="identifier">swagger</span><span>.</span><span class="identifier">docs</span><span>
 
