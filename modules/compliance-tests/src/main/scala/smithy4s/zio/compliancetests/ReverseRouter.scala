@@ -13,7 +13,7 @@ import zio.http.{Response, Routes}
 trait ReverseRouter {
   type Protocol
   def protocolTag: ShapeTag[Protocol]
-  def expectedResponseType(schema: Schema[_]): HttpMediaType
+  def expectedResponseType(schema: Schema[?]): HttpMediaType
 
   def reverseRoutes[Alg[_[_, _, _, _, _]]](
       routes: Routes[Any, Response],

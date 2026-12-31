@@ -66,7 +66,7 @@ private[compliancetests] class ServerHttpComplianceTestCase[
             }
           )
 
-        routes(fakeImpl)(originalService)
+        routes(fakeImpl)(using originalService)
           .flatMap { server =>
             // todo will change to run routes without sandboxing
             ZIO.scoped {
@@ -94,7 +94,7 @@ private[compliancetests] class ServerHttpComplianceTestCase[
   private[compliancetests] def serverResponseTest[I, E, O, SE, SO](
       endpoint: originalService.Endpoint[I, E, O, SE, SO],
       testCase: HttpResponseTestCase,
-      errorSchema: Option[ErrorResponseTest[_, E]] = None
+      errorSchema: Option[ErrorResponseTest[?, E]] = None
   ): ComplianceTest[Task] = {
 
     ComplianceTest[Task](
@@ -141,7 +141,7 @@ private[compliancetests] class ServerHttpComplianceTestCase[
             }
           }
 
-        routes(fakeImpl)(amendedService)
+        routes(fakeImpl)(using amendedService)
           .flatMap { server =>
             val x: ZIO[Any, Throwable, (String, Status, Headers)] = ZIO.scoped {
               server.sandbox

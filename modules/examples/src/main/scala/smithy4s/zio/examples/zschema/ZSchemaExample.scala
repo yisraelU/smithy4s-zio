@@ -36,9 +36,9 @@ object ZSchemaExample extends ZIOAppDefault {
 
     // Derive codecs from the ZIO Schema
     val jsonCodec: BinaryCodec[Person] =
-      JsonCodec.schemaBasedBinaryCodec(zioSchema)
+      JsonCodec.schemaBasedBinaryCodec(using zioSchema)
     val protobufCodec: BinaryCodec[Person] =
-      ProtobufCodec.protobufCodec(zioSchema)
+      ProtobufCodec.protobufCodec(using zioSchema)
   }
 
   override def run: ZIO[Any, Throwable, Unit] = {
@@ -96,7 +96,7 @@ object ZSchemaExample extends ZIOAppDefault {
 
       // Create schema and codec for list of people
       peopleListSchema = Schema.list(Person.smithy4sSchema).toZSchema
-      peopleListCodec = JsonCodec.schemaBasedBinaryCodec(peopleListSchema)
+      peopleListCodec = JsonCodec.schemaBasedBinaryCodec(using peopleListSchema)
       peopleJson = peopleListCodec.encode(people)
       peopleJsonString = new String(peopleJson.toArray, "UTF-8")
       _ <- Console.printLine(s"Encoded list as JSON: $peopleJsonString")

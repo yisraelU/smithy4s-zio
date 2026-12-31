@@ -67,7 +67,7 @@ object ZSchemaVisitorSpec extends zio.test.ZIOSpecDefault {
   def roundtrip[A](schema: ZSchema[A], value: A): Boolean = {
     // Use ZIO Schema's DynamicValue for roundtrip testing
     val dynamic = zio.schema.DynamicValue.fromSchemaAndValue(schema, value)
-    dynamic.toTypedValue(schema) match {
+    dynamic.toTypedValue(using schema) match {
       case Left(_)        => false
       case Right(decoded) => decoded == value
     }
@@ -178,7 +178,7 @@ object ZSchemaVisitorSpec extends zio.test.ZIOSpecDefault {
       },
       test("union is encoded as a sum type keyed by the alternative") {
         val codec = zio.schema.codec.JsonCodec
-          .schemaBasedBinaryCodec(visitor(IntOrString.schema))
+          .schemaBasedBinaryCodec(using visitor(IntOrString.schema))
         val value: IntOrString = IntOrString.IntValue(1)
         val json = new String(codec.encode(value).toArray, "UTF-8")
         assertTrue(

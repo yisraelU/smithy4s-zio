@@ -36,7 +36,11 @@ package object compliancetests {
       testCase: HttpRequestTestCase
   ): Request = {
     val expectedHeaders = testCase.headers
-      .map(headers => Headers.apply(headers.toList.map(Header.Custom.tupled)))
+      .map(headers =>
+        Headers.apply(headers.toList.map({ case (name, value) =>
+          Header.Custom(name, value)
+        }))
+      )
       .getOrElse(Headers.empty)
 
     val expectedContentType = testCase.bodyMediaType
@@ -74,7 +78,7 @@ package object compliancetests {
         QueryParams(parseQueryParams(testCase.queryParams).toList.map {
           case (k, v) =>
             (k, Chunk.fromIterable(v))
-        }: _*)
+        }*)
       )
     expectedUri
   }
@@ -138,7 +142,7 @@ package object compliancetests {
       queryAssert,
       methodAssert
     )).map(ZIO.succeed(_)) :+ bodyAssert
-    ioAsserts.combineAll(cats.Applicative.monoid[Task, ComplianceResult])
+    ioAsserts.combineAll(using cats.Applicative.monoid[Task, ComplianceResult])
 
   }
 
