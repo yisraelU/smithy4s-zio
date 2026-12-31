@@ -85,6 +85,7 @@
   <ul class="nav-list">
     <li class="level1 nav-leaf"><a href="#building-routes">Building routes</a></li>
     <li class="level1 nav-leaf"><a href="#combining-services">Combining services</a></li>
+    <li class="level1 nav-leaf"><a href="#api-documentation">API documentation</a></li>
     <li class="level1 nav-leaf"><a href="#handling-errors">Handling errors</a></li>
     <li class="level1 nav-leaf"><a href="#middleware">Middleware</a></li>
     <li class="level1 nav-leaf"><a href="#reading-from-the-zio-environment">Reading from the ZIO environment</a></li>
@@ -151,6 +152,14 @@
     .</span><span class="identifier">routes</span><span>(</span><span class="type-name">HelloWorldImpl</span><span>)
     .</span><span class="identifier">liftApp</span><span>
     .</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">routes</span><span> =&gt; </span><span class="type-name">Server</span><span>.</span><span class="identifier">serve</span><span>(</span><span class="identifier">routes</span><span>).</span><span class="identifier">provide</span><span>(</span><span class="type-name">Server</span><span>.</span><span class="keyword">default</span><span>))</span></code></pre>
+        <p>To build the routes and serve them in one step, finish the builder with <code>serve</code>. It needs a ZIO Http <code>Server</code> and never completes:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.</span><span class="identifier">http</span><span>.</span><span class="type-name">Server</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">serve</span><span> =
+  </span><span class="type-name">SimpleRestJsonBuilder</span><span>
+    .</span><span class="identifier">routes</span><span>(</span><span class="type-name">HelloWorldImpl</span><span>)
+    .</span><span class="identifier">serve</span><span>
+    .</span><span class="identifier">provide</span><span>(</span><span class="type-name">Server</span><span>.</span><span class="identifier">defaultWithPort</span><span>(</span><span class="number-literal">9000</span><span>))</span></code></pre>
         
         <h2 id="combining-services" class="section"><a class="anchor-link left" href="#combining-services"><i class="icofont-laika link">&#xef71;</i></a>Combining services</h2>
         <p>Each endpoint becomes its own ZIO Http route, declaring the endpoint&#39;s method and path. The routes of several services, or of a service and hand-written routes, can therefore be combined with <code>++</code>:</p>
@@ -160,6 +169,22 @@
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">combined</span><span> =
   </span><span class="type-name">SimpleRestJsonBuilder</span><span>.</span><span class="identifier">routes</span><span>(</span><span class="type-name">HelloWorldImpl</span><span>).</span><span class="identifier">liftApp</span><span>.</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span> ++ </span><span class="identifier">health</span><span>)</span></code></pre>
+        
+        <h2 id="api-documentation" class="section"><a class="anchor-link left" href="#api-documentation"><i class="icofont-laika link">&#xef71;</i></a>API documentation</h2>
+        <p>Smithy4s generates an OpenAPI specification for every <code>@simpleRestJson</code> service when it generates the Scala code. The <code>smithy4s-zio-http-swagger</code> module serves those specifications with Swagger UI:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http-swagger&quot;</span><span> % </span><span class="string-literal">&quot;0.0.13&quot;</span></code></pre>
+        <p><code>docs</code> takes the services to document and returns routes that you combine with the service routes. The documentation is then available at <code>/docs</code>:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">smithy4s</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="identifier">http</span><span>.</span><span class="identifier">swagger</span><span>.</span><span class="identifier">docs</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">withDocs</span><span> =
+  </span><span class="type-name">SimpleRestJsonBuilder</span><span>
+    .</span><span class="identifier">routes</span><span>(</span><span class="type-name">HelloWorldImpl</span><span>)
+    .</span><span class="identifier">liftApp</span><span>
+    .</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span> ++ </span><span class="identifier">docs</span><span>(</span><span class="type-name">HelloWorldService</span><span>))</span></code></pre>
+        <p>Pass several services to list them all in one page, and use <code>withPath</code> to serve the documentation somewhere else:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">smithy4s</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="identifier">http</span><span>.</span><span class="identifier">swagger</span><span>.</span><span class="identifier">docs</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">internalDocs</span><span> = </span><span class="identifier">docs</span><span>.</span><span class="identifier">withPath</span><span>(</span><span class="string-literal">&quot;internal/api-docs&quot;</span><span>)(</span><span class="type-name">HelloWorldService</span><span>)</span></code></pre>
         
         <h2 id="handling-errors" class="section"><a class="anchor-link left" href="#handling-errors"><i class="icofont-laika link">&#xef71;</i></a>Handling errors</h2>
         <p>Errors declared in the Smithy model are part of the service contract. They are encoded by the protocol and are never changed by the error handlers below. The handlers apply to every other <code>Throwable</code>.</p>

@@ -84,6 +84,7 @@
 
   <ul class="nav-list">
     <li class="level1 nav-leaf"><a href="#building-a-client">Building a client</a></li>
+    <li class="level1 nav-leaf"><a href="#as-a-layer">As a layer</a></li>
     <li class="level1 nav-leaf"><a href="#calling-operations">Calling operations</a></li>
     <li class="level1 nav-leaf"><a href="#middleware">Middleware</a></li>
     <li class="level1 nav-leaf"><a href="#typed-errors">Typed errors</a></li>
@@ -115,6 +116,22 @@
           <li><code>url</code> sets the base URL. Without it the client calls <code>http://localhost:8080</code>.</li>
           <li><code>lift</code> returns the client in a ZIO effect. <code>make</code> returns an <code>Either</code>. Both fail with an <code>UnsupportedProtocolError</code> when the service is not annotated with <code>@simpleRestJson</code>.</li>
         </ul>
+        
+        <h2 id="as-a-layer" class="section"><a class="anchor-link left" href="#as-a-layer"><i class="icofont-laika link">&#xef71;</i></a>As a layer</h2>
+        <p><code>clientLayer</code> builds the client from the ZIO Http <code>Client</code> in the environment and provides it as a layer, so the rest of the application can depend on the generated service:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.</span><span class="type-name">ZLayer</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.</span><span class="identifier">http</span><span>.</span><span class="type-name">URL</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">helloLayer</span><span>: </span><span class="type-name">ZLayer</span><span>[</span><span class="type-name">Client</span><span>, </span><span class="type-name">Throwable</span><span>, </span><span class="type-name">HelloWorldService</span><span>[</span><span class="type-name">Task</span><span>]] =
+  </span><span class="type-name">ZLayer</span><span>
+    .</span><span class="identifier">fromZIO</span><span>(</span><span class="type-name">ZIO</span><span>.</span><span class="identifier">fromEither</span><span>(</span><span class="type-name">URL</span><span>.</span><span class="identifier">decode</span><span>(</span><span class="string-literal">&quot;https://api.example.com&quot;</span><span>)))
+    .</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">url</span><span> =&gt; </span><span class="type-name">SimpleRestJsonBuilder</span><span>(</span><span class="type-name">HelloWorldService</span><span>).</span><span class="identifier">clientLayer</span><span>(</span><span class="identifier">url</span><span>.</span><span class="identifier">get</span><span>))
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">greeting</span><span> =
+  </span><span class="type-name">ZIO</span><span>
+    .</span><span class="identifier">serviceWithZIO</span><span>[</span><span class="type-name">HelloWorldService</span><span>[</span><span class="type-name">Task</span><span>]](</span><span class="identifier">_</span><span>.</span><span class="identifier">hello</span><span>(</span><span class="string-literal">&quot;Sam&quot;</span><span>, </span><span class="type-name">None</span><span>))
+    .</span><span class="identifier">provide</span><span>(</span><span class="type-name">Client</span><span>.</span><span class="keyword">default</span><span>, </span><span class="identifier">helloLayer</span><span>)</span></code></pre>
+        <p>When you already hold a <code>Client</code>, <code>SimpleRestJsonBuilder(HelloWorldService).client(client).layer</code> does the same without an environment. <code>errorAwareClientLayer</code> and <code>errorAwareLayer</code> are the <a href="#typed-errors">typed-error</a> variants.</p>
         
         <h2 id="calling-operations" class="section"><a class="anchor-link left" href="#calling-operations"><i class="icofont-laika link">&#xef71;</i></a>Calling operations</h2>
         <p>The client&#39;s operations return <code>Task[A]</code>. Each call reads its response in full and releases the connection before it completes, so there is no <code>Scope</code> to manage:</p>

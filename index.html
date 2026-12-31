@@ -117,6 +117,11 @@
               <td>Servers and clients for the <a href="https://github.com/disneystreaming/alloy"><code>alloy#simpleRestJson</code></a> protocol</td>
             </tr>
             <tr>
+              <td><code>smithy4s-zio-http-swagger</code></td>
+              <td><a href="https://swagger.io/tools/swagger-ui/">Swagger UI</a></td>
+              <td>Routes that serve the OpenAPI documentation of your services</td>
+            </tr>
+            <tr>
               <td><code>smithy4s-zio-schema</code></td>
               <td><a href="https://zio.dev/zio-schema/">ZIO Schema</a></td>
               <td>Conversion from a Smithy4s <code>Schema</code> to a ZIO <code>Schema</code>, which opens up the ZIO Schema codecs (JSON, Protobuf, Avro, Thrift, MessagePack)</td>
@@ -132,11 +137,12 @@
         <h2 id="installation" class="section"><a class="anchor-link left" href="#installation"><i class="icofont-laika link">&#xef71;</i></a>Installation</h2>
         <p>The modules are published for Scala 2.13 and Scala 3. Add the ones you need to your <code>build.sbt</code>:</p>
         <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http&quot;</span><span>    % </span><span class="string-literal">&quot;0.0.12&quot;</span><span>,
-  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-schema&quot;</span><span>  % </span><span class="string-literal">&quot;0.0.12&quot;</span><span>,
-  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-prelude&quot;</span><span> % </span><span class="string-literal">&quot;0.0.12&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http&quot;</span><span>    % </span><span class="string-literal">&quot;0.0.13&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http-swagger&quot;</span><span> % </span><span class="string-literal">&quot;0.0.13&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-schema&quot;</span><span>  % </span><span class="string-literal">&quot;0.0.13&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-prelude&quot;</span><span> % </span><span class="string-literal">&quot;0.0.13&quot;</span><span>
 )</span></code></pre>
-        <p>The latest snapshot version is <code>0.0.12-2-7488b46-SNAPSHOT</code>, available from the Sonatype snapshots repository.</p>
+        <p>The latest snapshot version is <code>0.0.13-2-beb92e1-SNAPSHOT</code>, available from the Sonatype snapshots repository.</p>
         
         <h2 id="where-to-go-next" class="section"><a class="anchor-link left" href="#where-to-go-next"><i class="icofont-laika link">&#xef71;</i></a>Where to go next</h2>
         <ul>
