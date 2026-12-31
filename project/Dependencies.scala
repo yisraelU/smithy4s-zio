@@ -69,7 +69,7 @@ object Dependencies {
   }
 
   val Webjars = new {
-    val swaggerUi = "org.webjars.npm" % "swagger-ui-dist" % "5.20.3"
+    val swaggerUi = "org.webjars.npm" % "swagger-ui-dist" % "5.20.8"
   }
 
   val Alloy = new {
