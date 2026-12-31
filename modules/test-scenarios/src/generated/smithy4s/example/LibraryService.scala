@@ -42,7 +42,7 @@ object LibraryServiceGen extends Service.Mixin[LibraryServiceGen, LibraryService
     type Default[F[+_, +_]] = Constant[smithy4s.kinds.stubs.Kind2[F]#toKind5]
   }
 
-  val endpoints: Vector[smithy4s.Endpoint[LibraryServiceOperation, _, _, _, _, _]] = Vector(
+  val endpoints: Vector[smithy4s.Endpoint[LibraryServiceOperation, ?, ?, ?, ?, ?]] = Vector(
     LibraryServiceOperation.GetBook,
     LibraryServiceOperation.WhoAmI,
   )

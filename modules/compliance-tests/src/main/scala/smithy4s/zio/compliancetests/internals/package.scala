@@ -46,7 +46,7 @@ package object internals {
       // format: off
       new Service.Reflective[NoInputOp] {
         override def id: ShapeId = ShapeId("custom", "service")
-        override def endpoints: Vector[Endpoint[_, _, _, _, _]] = Vector(amendedEndpoint)
+        override def endpoints: Vector[Endpoint[?, ?, ?, ?, ?]] = Vector(amendedEndpoint)
         override def input[I_, E_, O_, SI_, SO_](op: NoInputOp[I_, E_, O_, SI_, SO_]) : I_ = ???
         override def ordinal[I_, E_, O_, SI_, SO_](op: NoInputOp[I_, E_, O_, SI_, SO_]): Int = ???
         override def version: String = originalService.version

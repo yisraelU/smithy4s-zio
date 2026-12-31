@@ -168,7 +168,7 @@ final class SchemaVisitorZSchemaGen(
     val cases = alternatives.map(alt => toCase(alt))
     ZSchema.enumeration[U, CaseSet.Aux[U]](
       _root_.zio.schema.TypeId.parse(shapeId.toString),
-      CaseSet(cases: _*).asInstanceOf[CaseSet.Aux[U]]
+      CaseSet(cases*).asInstanceOf[CaseSet.Aux[U]]
     )
   }
 

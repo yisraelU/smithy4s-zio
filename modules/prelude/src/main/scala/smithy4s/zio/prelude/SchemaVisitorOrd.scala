@@ -38,7 +38,7 @@ final class SchemaVisitorOrd(
       case CollectionTag.SetTag  =>
         // Sets compare lexicographically by sorted elements
         Ord[List[A]].contramap((s: Set[A]) =>
-          s.toList.sorted(memberOrd.toScala)
+          s.toList.sorted(using memberOrd.toScala)
         )
       case CollectionTag.VectorTag     => Ord[Vector[A]]
       case CollectionTag.IndexedSeqTag =>
@@ -57,7 +57,7 @@ final class SchemaVisitorOrd(
     implicit val ordV: Ord[V] = self(value)
     // Compare maps as sorted sequences of key-value pairs
     Ord[List[(K, V)]].contramap((m: C[K, V]) =>
-      tag.iterator(m).toList.sortBy(_._1)(ordK.toScala)
+      tag.iterator(m).toList.sortBy(_._1)(using ordK.toScala)
     )
   }
 
