@@ -15,7 +15,7 @@ The project has not reached `1.0`, so the API can change between releases.
 
 ## Installation
 
-The modules are published for Scala 2.13 and Scala 3. Add the ones you need to your `build.sbt`:
+The modules are published for Scala 3. Add the ones you need to your `build.sbt`:
 
 ```scala
 libraryDependencies ++= Seq(

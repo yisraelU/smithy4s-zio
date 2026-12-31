@@ -1,4 +1,3 @@
-import sbt.Project.projectToRef
 import smithy4s.codegen.{DumpModelArgs, Smithy4sCodegenPlugin}
 
 import _root_.java.util.stream.Collectors
@@ -9,20 +8,15 @@ import scala.collection.Seq
 
 Global / onChangedBuildSource := ReloadOnSourceChanges
 
-val Scala213 = "2.13.18"
-
 val Scala3 = "3.10.1"
-val latest2ScalaVersions = List(Scala213, Scala3)
-ThisBuild / scalaVersion := Scala213 // the default Scala
+ThisBuild / scalaVersion := Scala3
+ThisBuild / crossScalaVersions := Seq(Scala3)
 // Scala 3.9 and the scalafix runtime both need at least Java 17.
 ThisBuild / githubWorkflowJavaVersions := Seq(JavaSpec.temurin("17"))
 
 addCommandAlias(
   "lint",
   ";scalafmtAll;scalafmtSbt;scalafixAll;"
-)
-addCompilerPlugin(
-  "org.typelevel" % "kind-projector" % "0.13.4" cross CrossVersion.full
 )
 val complianceTestDependencies =
   SettingKey[Seq[ModuleID]]("complianceTestDependencies")
@@ -33,7 +27,7 @@ lazy val root = project
   .aggregate(allModules: _*)
   .enablePlugins(ScalafixPlugin)
 
-lazy val allModules = Seq(
+lazy val allModules = Seq[ProjectReference](
   prelude,
   schema,
   http,
@@ -44,22 +38,21 @@ lazy val allModules = Seq(
   `codegen-cli`,
   transformers,
   tests
-).flatMap(_.projectRefs)
+)
 
-lazy val `codegen-cli` = (projectMatrix in file("modules/codegen-cli"))
-  .jvmPlatform(Seq(Scala213))
+lazy val `codegen-cli` = (project in file("modules/codegen-cli"))
   .settings(
     name := s"$projectPrefix-cli",
     libraryDependencies ++= Seq(
-      Dependencies.Smithy4s.`codegen-cli`.value,
+      Dependencies.Smithy4s.`codegen-cli`.value
+        .cross(CrossVersion.for3Use2_13),
       // The model dump loads alloy's traits, which need at least this Smithy version.
       Dependencies.Smithy.model
     )
   )
   .enablePlugins(NoPublishPlugin)
 
-lazy val prelude = (projectMatrix in file("modules/prelude"))
-  .jvmPlatform(latest2ScalaVersions)
+lazy val prelude = (project in file("modules/prelude"))
   .settings(
     name := s"$projectPrefix-prelude",
     libraryDependencies ++= Seq(
@@ -72,8 +65,7 @@ lazy val prelude = (projectMatrix in file("modules/prelude"))
     testFrameworks += new TestFramework("zio.test.sbt.ZTestFramework")
   )
 
-lazy val schema = (projectMatrix in file("modules/schema"))
-  .jvmPlatform(latest2ScalaVersions)
+lazy val schema = (project in file("modules/schema"))
   .settings(
     name := s"$projectPrefix-schema",
     libraryDependencies ++= Seq(
@@ -89,8 +81,7 @@ lazy val schema = (projectMatrix in file("modules/schema"))
   )
 
 lazy val `compliance-tests` =
-  (projectMatrix in file("modules/compliance-tests"))
-    .jvmPlatform(List(Scala213))
+  (project in file("modules/compliance-tests"))
     .settings(
       name := s"$projectPrefix-compliance-test",
       libraryDependencies ++= Seq(
@@ -113,8 +104,7 @@ lazy val `compliance-tests` =
     )
     .enablePlugins(Smithy4sCodegenPlugin, NoPublishPlugin)
 
-lazy val http = (projectMatrix in file("modules/http"))
-  .jvmPlatform(latest2ScalaVersions)
+lazy val http = (project in file("modules/http"))
   .settings(
     name := s"$projectPrefix-http",
     libraryDependencies ++= Seq(
@@ -125,8 +115,7 @@ lazy val http = (projectMatrix in file("modules/http"))
   )
   .enablePlugins(ScalafixPlugin)
 
-lazy val `http-swagger` = (projectMatrix in file("modules/http-swagger"))
-  .jvmPlatform(latest2ScalaVersions)
+lazy val `http-swagger` = (project in file("modules/http-swagger"))
   .settings(
     name := s"$projectPrefix-http-swagger",
     libraryDependencies ++= Seq(
@@ -137,9 +126,8 @@ lazy val `http-swagger` = (projectMatrix in file("modules/http-swagger"))
   )
   .enablePlugins(ScalafixPlugin)
 
-lazy val docs = projectMatrix
+lazy val docs = project
   .in(file("site"))
-  .jvmPlatform(List(Scala213))
   .enablePlugins(TypelevelSitePlugin)
   .settings(
     mdocVariables ++= Map(
@@ -149,8 +137,7 @@ lazy val docs = projectMatrix
   )
   .dependsOn(examples, prelude)
 
-lazy val scenarios = (projectMatrix in file("modules/test-scenarios"))
-  .jvmPlatform(Seq(Scala213))
+lazy val scenarios = (project in file("modules/test-scenarios"))
   .settings(
     name := s"$projectPrefix-scenarios",
     libraryDependencies ++= {
@@ -164,8 +151,7 @@ lazy val scenarios = (projectMatrix in file("modules/test-scenarios"))
   )
   .enablePlugins(Smithy4sCodegenPlugin, NoPublishPlugin)
 
-lazy val examples = (projectMatrix in file("modules/examples"))
-  .jvmPlatform(Seq(Scala213))
+lazy val examples = (project in file("modules/examples"))
   .settings(
     name := s"$projectPrefix-examples",
     run / fork := true,
@@ -181,8 +167,7 @@ lazy val examples = (projectMatrix in file("modules/examples"))
   .dependsOn(http, `http-swagger`, schema)
   .enablePlugins(Smithy4sCodegenPlugin, NoPublishPlugin)
 
-lazy val transformers = (projectMatrix in file("modules/transformers"))
-  .jvmPlatform(latest2ScalaVersions)
+lazy val transformers = (project in file("modules/transformers"))
   .settings(
     name := s"$projectPrefix-transformers",
     libraryDependencies ++= Seq(
@@ -196,8 +181,7 @@ lazy val transformers = (projectMatrix in file("modules/transformers"))
   )
   .enablePlugins(NoPublishPlugin)
 
-lazy val tests = (projectMatrix in file("modules/tests"))
-  .jvmPlatform(List(Scala213))
+lazy val tests = (project in file("modules/tests"))
   .dependsOn(
     http,
     `http-swagger`,
@@ -240,11 +224,11 @@ lazy val tests = (projectMatrix in file("modules/tests"))
 def dumpModel(config: Configuration): Def.Initialize[Task[Seq[File]]] =
   Def.task {
     val dumpModelCp =
-      (`codegen-cli`.jvm(Scala213) / Compile / fullClasspath).value
+      (`codegen-cli` / Compile / fullClasspath).value
         .map(_.data)
 
     val modelTransformersCp =
-      (transformers.jvm(Scala213) / Compile / fullClasspath).value.map(_.data)
+      (transformers / Compile / fullClasspath).value.map(_.data)
     val transforms = (config / smithy4sModelTransformers).value
 
     val cp = (if (transforms.isEmpty) dumpModelCp

@@ -59,7 +59,7 @@ object EqSchemaVisitor extends SchemaVisitor[Eq] { self =>
   override def struct[S](
       shapeId: ShapeId,
       hints: Hints,
-      fields: Vector[Field[S, _]],
+      fields: Vector[Field[S, ?]],
       make: IndexedSeq[Any] => S
   ): Eq[S] = {
     def forField[A2](field: Field[S, A2]): Eq[S] =
@@ -71,7 +71,7 @@ object EqSchemaVisitor extends SchemaVisitor[Eq] { self =>
   override def union[U](
       shapeId: ShapeId,
       hints: Hints,
-      alternatives: Vector[Alt[U, _]],
+      alternatives: Vector[Alt[U, ?]],
       dispatch: Alt.Dispatcher[U]
   ): Eq[U] = {
     // A version of `Eq` that assumes that the RHS is "up-casted" to U.
@@ -143,9 +143,9 @@ object EqSchemaVisitor extends SchemaVisitor[Eq] { self =>
     val optionEq: Eq[Option[A]] =
       LenientOptionalCollectionEquality(schema) match {
         case Some(eq) => eq
-        case None     => Eq.catsKernelEqForOption(self(schema))
+        case None     => Eq.catsKernelEqForOption(using self(schema))
       }
-    Eq.by[C[A], Option[A]](tag.toScalaOption(_))(optionEq)
+    Eq.by[C[A], Option[A]](tag.toScalaOption(_))(using optionEq)
   }
 
   def primitiveEq[P](primitive: Primitive[P]): Eq[P] = {

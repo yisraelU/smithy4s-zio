@@ -74,7 +74,7 @@ abstract class ProtocolComplianceSuite extends ZIOSpecDefault {
     )
 
   def genClientAndServerTests(
-      impl: ReverseRouter with Router,
+      impl: ReverseRouter & Router,
       shapeIds: ShapeId*
   )(dsi: DynamicSchemaIndex): List[ComplianceTest[Task]] =
     shapeIds.toList.flatMap(shapeId =>

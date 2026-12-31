@@ -48,5 +48,5 @@ sam.hash == Person("Sam", Some("New York City")).hash
 val personOrd: Ord[Person] = SchemaVisitorOrd.fromSchema(Person.schema)
 
 personOrd.compare(bob, sam)
-List(sam, bob).sorted(personOrd.toScala)
+List(sam, bob).sorted(using personOrd.toScala)
 ```

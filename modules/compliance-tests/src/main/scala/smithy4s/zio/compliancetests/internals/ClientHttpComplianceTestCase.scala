@@ -57,12 +57,11 @@ private[compliancetests] class ClientHttpComplianceTestCase[
 
         Promise.make[Nothing, Request].flatMap { requestDeferred =>
           val reqHandler: Handler[Any, Response, Request, Response] =
-            handler {
-              req: Request =>
-                req.body.asChunk
-                  .map(chunk => req.copy(body = zio.http.Body.fromChunk(chunk)))
-                  .flatMap(requestDeferred.succeed(_))
-                  .mapBoth(Response.fromThrowable, _ => Response())
+            handler { (req: Request) =>
+              req.body.asChunk
+                .map(chunk => req.copy(body = zio.http.Body.fromChunk(chunk)))
+                .flatMap(requestDeferred.succeed(_))
+                .mapBoth(Response.fromThrowable, _ => Response())
             }
           val app = reqHandler.toRoutes
 
@@ -88,7 +87,7 @@ private[compliancetests] class ClientHttpComplianceTestCase[
   private[compliancetests] def clientResponseTest[I, E, O, SE, SO](
       endpoint: service.Endpoint[I, E, O, SE, SO],
       testCase: HttpResponseTestCase,
-      errorSchema: Option[ErrorResponseTest[_, E]] = None
+      errorSchema: Option[ErrorResponseTest[?, E]] = None
   ): ComplianceTest[Task] = {
 
     type R[I_, E_, O_, SE_, SO_] = Task[O_]
@@ -121,25 +120,24 @@ private[compliancetests] class ClientHttpComplianceTestCase[
         }
 
         val reqHandler: Handler[Any, Response, Request, Response] =
-          handler {
-            req: Request =>
-              val body = testCase.body
+          handler { (req: Request) =>
+            val body = testCase.body
 
-              val headers = testCase.headers.map(_.toList).foldMap { headers =>
-                Headers(headers.map { case (k, v) =>
-                  Header.Custom(k, v)
-                })
-              }
+            val headers = testCase.headers.map(_.toList).foldMap { headers =>
+              Headers(headers.map { case (k, v) =>
+                Header.Custom(k, v)
+              })
+            }
 
-              req.body.asString
-                .as(
-                  Response(
-                    status = Status.fromInt(testCase.code),
-                    body = body.map(Body.fromString(_)).getOrElse(Body.empty)
-                  )
-                    .addHeaders(headers)
+            req.body.asString
+              .as(
+                Response(
+                  status = Status.fromInt(testCase.code),
+                  body = body.map(Body.fromString(_)).getOrElse(Body.empty)
                 )
-                .mapBoth(Response.fromThrowable, identity)
+                  .addHeaders(headers)
+              )
+              .mapBoth(Response.fromThrowable, identity)
           }
         val app = reqHandler.toRoutes
 
