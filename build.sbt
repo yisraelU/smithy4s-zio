@@ -8,7 +8,7 @@ import scala.collection.Seq
 
 Global / onChangedBuildSource := ReloadOnSourceChanges
 
-val Scala3 = "3.10.1"
+val Scala3 = "3.9.0"
 ThisBuild / scalaVersion := Scala3
 ThisBuild / crossScalaVersions := Seq(Scala3)
 // Scala 3.9 and the scalafix runtime both need at least Java 17.
