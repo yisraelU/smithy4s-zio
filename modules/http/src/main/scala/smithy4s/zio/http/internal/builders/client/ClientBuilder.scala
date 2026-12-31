@@ -17,7 +17,7 @@ import smithy4s.{
   checkProtocol
 }
 import zio.http.{Client, Response, URL}
-import zio.{IO, Task, ZIO}
+import zio.{IO, Layer, Tag, Task, ZIO, ZLayer}
 
 class ClientBuilder[
     Alg[_[_, _, _, _, _]],
@@ -95,4 +95,14 @@ class ClientBuilder[
   def liftErrorAware
       : IO[UnsupportedProtocolError, service.ErrorAware[ClientIO]] =
     ZIO.fromEither(makeErrorAware)
+
+  def layer(implicit
+      tag: Tag[service.Impl[Task]]
+  ): Layer[UnsupportedProtocolError, service.Impl[Task]] =
+    ZLayer.fromZIO(lift)
+
+  def errorAwareLayer(implicit
+      tag: Tag[service.ErrorAware[ClientIO]]
+  ): Layer[UnsupportedProtocolError, service.ErrorAware[ClientIO]] =
+    ZLayer.fromZIO(liftErrorAware)
 }
