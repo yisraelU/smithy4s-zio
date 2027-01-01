@@ -108,6 +108,8 @@ val routes =
 
 ## Middleware
 
+For logging, metrics, authentication and timeouts, use the ready-made [middleware module](middleware.md). This section is about writing your own.
+
 A `ServerEndpointMiddleware` wraps the handler of each endpoint and has access to the service and endpoint hints, so it can act on traits from the Smithy model. For middleware that only needs the hints, extend `ServerEndpointMiddleware.Simple`:
 
 ```scala mdoc:silent

@@ -32,6 +32,7 @@ lazy val allModules = Seq[ProjectReference](
   schema,
   http,
   `http-swagger`,
+  `http-middleware`,
   examples,
   scenarios,
   `compliance-tests`,
@@ -126,10 +127,19 @@ lazy val `http-swagger` = (project in file("modules/http-swagger"))
   )
   .enablePlugins(ScalafixPlugin)
 
+lazy val `http-middleware` = (project in file("modules/http-middleware"))
+  .settings(
+    name := s"$projectPrefix-http-middleware"
+  )
+  .dependsOn(http)
+  .enablePlugins(ScalafixPlugin)
+
 lazy val docs = project
   .in(file("site"))
   .enablePlugins(TypelevelSitePlugin)
   .settings(
+    tlSiteHelium := tlSiteHelium.value.site
+      .internalJS(laika.ast.Path.Root / "external-links.js"),
     mdocVariables ++= Map(
       "SMITHY4S_VERSION" -> Dependencies.Smithy4s.version.value,
       "ZIO_SCHEMA_VERSION" -> Dependencies.ZIO.schemaVersion
@@ -162,9 +172,13 @@ lazy val examples = (project in file("modules/examples"))
       "dev.zio" %% "zio-schema-json" % Dependencies.ZIO.schemaVersion,
       "dev.zio" %% "zio-schema-protobuf" % Dependencies.ZIO.schemaVersion
     ),
-    Compile / smithy4sAllowedNamespaces := List("example.todo", "example.hello")
+    Compile / smithy4sAllowedNamespaces := List(
+      "example.todo",
+      "example.hello",
+      "example.orders"
+    )
   )
-  .dependsOn(http, `http-swagger`, schema)
+  .dependsOn(http, `http-swagger`, `http-middleware`, schema)
   .enablePlugins(Smithy4sCodegenPlugin, NoPublishPlugin)
 
 lazy val transformers = (project in file("modules/transformers"))
@@ -185,6 +199,7 @@ lazy val tests = (project in file("modules/tests"))
   .dependsOn(
     http,
     `http-swagger`,
+    `http-middleware`,
     examples % "test->compile",
     scenarios % "test->compile",
     `compliance-tests` % "test->compile",
