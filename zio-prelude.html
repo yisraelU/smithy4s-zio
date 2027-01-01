@@ -152,7 +152,7 @@
         <h2 id="ordering" class="section"><a class="anchor-link left" href="#ordering"><i class="icofont-laika link">&#xef71;</i></a>Ordering</h2>
         <p><code>SchemaVisitorOrd</code> derives a total ordering that compares structures field by field, in the order the fields are declared. <code>Ord</code> also extends <code>Equal</code>, so keep a single implicit instance per type in scope when you use the <code>===</code> syntax.</p>
         <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">personOrd</span><span>: </span><span class="type-name">Ord</span><span>[</span><span class="type-name">Person</span><span>] = </span><span class="type-name">SchemaVisitorOrd</span><span>.</span><span class="identifier">fromSchema</span><span>(</span><span class="type-name">Person</span><span>.</span><span class="identifier">schema</span><span>)
-</span><span class="comment">// personOrd: Ord[Person] = smithy4s.zio.prelude.SchemaVisitorOrd$$anon$1@154e91b9
+</span><span class="comment">// personOrd: Ord[Person] = smithy4s.zio.prelude.SchemaVisitorOrd$$anon$1@dc13b7a
 </span><span>
 </span><span class="identifier">personOrd</span><span>.</span><span class="identifier">compare</span><span>(</span><span class="identifier">bob</span><span>, </span><span class="identifier">sam</span><span>)
 </span><span class="comment">// res4: Ordering = LessThan
