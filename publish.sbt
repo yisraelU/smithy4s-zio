@@ -1,6 +1,6 @@
 import scala.collection.immutable.Seq
 
-ThisBuild / tlBaseVersion := "0.0" // your current series x.y
+ThisBuild / tlBaseVersion := "0.3" // your current series x.y
 
 ThisBuild / organization := "io.github.yisraelu"
 ThisBuild / organizationName := "yisraelu"
