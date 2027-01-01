@@ -57,6 +57,8 @@ val greeting =
 
 ## Middleware
 
+For logging, metrics, authentication, timeouts and retries, use the ready-made [middleware module](middleware.md). This section is about writing your own.
+
 A `ClientEndpointMiddleware` transforms the ZIO Http `Client` used for each endpoint and has access to the service and endpoint hints. For middleware that only needs the hints, extend `ClientEndpointMiddleware.Simple`. This one adds a header to every request:
 
 ```scala mdoc:silent

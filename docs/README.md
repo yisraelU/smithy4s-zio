@@ -9,6 +9,7 @@ The project has not reached `1.0`, so the API can change between releases.
 | Module | Integrates with | What it gives you |
 |--------|-----------------|-------------------|
 | `smithy4s-zio-http` | [ZIO Http](https://zio.dev/zio-http/) | Servers and clients for the [`alloy#simpleRestJson`](https://github.com/disneystreaming/alloy) protocol |
+| `smithy4s-zio-http-middleware` | [ZIO Http](https://zio.dev/zio-http/) | Ready-made [middleware](middleware.md) for servers and clients: logging, metrics, authentication, timeouts and retries, all driven by the Smithy model |
 | `smithy4s-zio-http-swagger` | [Swagger UI](https://swagger.io/tools/swagger-ui/) | Routes that serve the OpenAPI documentation of your services |
 | `smithy4s-zio-schema` | [ZIO Schema](https://zio.dev/zio-schema/) | Conversion from a Smithy4s `Schema` to a ZIO `Schema`, which opens up the ZIO Schema codecs (JSON, Protobuf, Avro, Thrift, MessagePack) |
 | `smithy4s-zio-prelude` | [ZIO Prelude](https://zio.dev/zio-prelude/) | Derivation of `Debug`, `Equal`, `Hash` and `Ord` instances from Smithy4s schemas |
@@ -21,6 +22,7 @@ The modules are published for Scala 3. Add the ones you need to your `build.sbt`
 libraryDependencies ++= Seq(
   "io.github.yisraelu" %% "smithy4s-zio-http"    % "@VERSION@",
   "io.github.yisraelu" %% "smithy4s-zio-http-swagger" % "@VERSION@",
+  "io.github.yisraelu" %% "smithy4s-zio-http-middleware" % "@VERSION@",
   "io.github.yisraelu" %% "smithy4s-zio-schema"  % "@VERSION@",
   "io.github.yisraelu" %% "smithy4s-zio-prelude" % "@VERSION@"
 )
