@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+  
+  <head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="generator" content="Typelevel Laika + Helium Theme" />
+  <title>Middleware</title>
+  
+  <meta name="author" content="Yisrael Union"/>
+  
+  
+  <meta name="description" content="ZIO bindings for Smithy4s"/>
+  
+  
+  
+  
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:400,700">
+  
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Fira+Mono:500">
+  
+  <link rel="stylesheet" type="text/css" href="helium/site/icofont.min.css" />
+    <link rel="stylesheet" type="text/css" href="helium/site/laika-helium.css" />
+  <script src="helium/site/laika-helium.js"></script>
+    <script src="external-links.js"></script>
+  
+  
+  <script> /* for avoiding page load transitions */ </script>
+</head>
+
+  <body>
+
+    <header id="top-bar" class="light-default dark-default">
+
+  <div class="row">
+    <a id="nav-icon">
+      <i class="icofont-laika navigationMenu" title="Navigation">&#xefa2;</i>
+    </a>
+    
+    
+  </div>
+
+  <a class="icon-link glyph-link" href="index.html"><i class="icofont-laika home" title="Home">&#xef47;</i></a>
+
+  <div class="row links">
+    
+    <a class="icon-link svg-link" href="https://github.com/yisraelU/smithy4s-zio"><span class="github" title="Source Code"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M49.995,1c-27.609,-0 -49.995,22.386 -49.995,50.002c-0,22.09 14.325,40.83 34.194,47.444c2.501,0.458 3.413,-1.086 3.413,-2.412c0,-1.185 -0.043,-4.331 -0.067,-8.503c-13.908,3.021 -16.843,-6.704 -16.843,-6.704c-2.274,-5.773 -5.552,-7.311 -5.552,-7.311c-4.54,-3.103 0.344,-3.042 0.344,-3.042c5.018,0.356 7.658,5.154 7.658,5.154c4.46,7.64 11.704,5.433 14.552,4.156c0.454,-3.232 1.744,-5.436 3.174,-6.685c-11.102,-1.262 -22.775,-5.553 -22.775,-24.713c-0,-5.457 1.949,-9.92 5.147,-13.416c-0.516,-1.265 -2.231,-6.348 0.488,-13.233c0,0 4.199,-1.344 13.751,5.126c3.988,-1.108 8.266,-1.663 12.518,-1.682c4.245,0.019 8.523,0.574 12.517,1.682c9.546,-6.47 13.736,-5.126 13.736,-5.126c2.728,6.885 1.013,11.968 0.497,13.233c3.204,3.496 5.141,7.959 5.141,13.416c0,19.209 -11.691,23.436 -22.83,24.673c1.795,1.544 3.394,4.595 3.394,9.26c0,6.682 -0.061,12.076 -0.061,13.715c0,1.338 0.899,2.894 3.438,2.406c19.853,-6.627 34.166,-25.354 34.166,-47.438c-0,-27.616 -22.389,-50.002 -50.005,-50.002"/>
+  </g>
+</svg></span></a>
+    
+  </div>  
+
+</header>
+    
+    <nav id="sidebar">
+
+  <div class="row">
+    
+    <a class="icon-link svg-link" href="https://github.com/yisraelU/smithy4s-zio"><span class="github" title="Source Code"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M49.995,1c-27.609,-0 -49.995,22.386 -49.995,50.002c-0,22.09 14.325,40.83 34.194,47.444c2.501,0.458 3.413,-1.086 3.413,-2.412c0,-1.185 -0.043,-4.331 -0.067,-8.503c-13.908,3.021 -16.843,-6.704 -16.843,-6.704c-2.274,-5.773 -5.552,-7.311 -5.552,-7.311c-4.54,-3.103 0.344,-3.042 0.344,-3.042c5.018,0.356 7.658,5.154 7.658,5.154c4.46,7.64 11.704,5.433 14.552,4.156c0.454,-3.232 1.744,-5.436 3.174,-6.685c-11.102,-1.262 -22.775,-5.553 -22.775,-24.713c-0,-5.457 1.949,-9.92 5.147,-13.416c-0.516,-1.265 -2.231,-6.348 0.488,-13.233c0,0 4.199,-1.344 13.751,5.126c3.988,-1.108 8.266,-1.663 12.518,-1.682c4.245,0.019 8.523,0.574 12.517,1.682c9.546,-6.47 13.736,-5.126 13.736,-5.126c2.728,6.885 1.013,11.968 0.497,13.233c3.204,3.496 5.141,7.959 5.141,13.416c0,19.209 -11.691,23.436 -22.83,24.673c1.795,1.544 3.394,4.595 3.394,9.26c0,6.682 -0.061,12.076 -0.061,13.715c0,1.338 0.899,2.894 3.438,2.406c19.853,-6.627 34.166,-25.354 34.166,-47.438c-0,-27.616 -22.389,-50.002 -50.005,-50.002"/>
+  </g>
+</svg></span></a>
+    
+  </div>
+
+  <ul class="nav-list">
+    <li class="level1 nav-leaf"><a href="quickstart.html">Quickstart</a></li>
+    <li class="level1 nav-leaf"><a href="server.html">HTTP server</a></li>
+    <li class="level1 nav-leaf"><a href="client.html">HTTP client</a></li>
+    <li class="level1 active nav-leaf"><a href="#">Middleware</a></li>
+    <li class="level1 nav-leaf"><a href="zio-schema.html">ZIO Schema</a></li>
+    <li class="level1 nav-leaf"><a href="zio-prelude.html">ZIO Prelude</a></li>
+  </ul>
+
+</nav>
+
+    <div id="container">
+
+      
+<nav id="page-nav">
+  <p class="header"><a href="#">Middleware</a></p>
+
+  <ul class="nav-list">
+    <li class="level1 nav-leaf"><a href="#installation">Installation</a></li>
+    <li class="level1 nav-leaf"><a href="#the-example-service">The example service</a></li>
+    <li class="level1 nav-leaf"><a href="#a-complete-server">A complete server</a></li>
+    <li class="level1 nav-leaf"><a href="#a-complete-client">A complete client</a></li>
+    <li class="level1 nav-leaf"><a href="#outcomes">Outcomes</a></li>
+    <li class="level1 nav-leaf"><a href="#logging">Logging</a></li>
+    <li class="level1 nav-leaf"><a href="#metrics">Metrics</a></li>
+    <li class="level1 nav-node"><a href="#authentication">Authentication</a></li>
+    <li class="level2 nav-leaf"><a href="#on-a-server">On a server</a></li>
+    <li class="level2 nav-leaf"><a href="#knowing-who-is-calling">Knowing who is calling</a></li>
+    <li class="level2 nav-leaf"><a href="#on-a-client">On a client</a></li>
+    <li class="level1 nav-leaf"><a href="#timeouts">Timeouts</a></li>
+    <li class="level1 nav-leaf"><a href="#retries">Retries</a></li>
+    <li class="level1 nav-leaf"><a href="#composing-and-ordering">Composing and ordering</a></li>
+    <li class="level1 nav-leaf"><a href="#with-a-zio-environment">With a ZIO environment</a></li>
+    <li class="level1 nav-leaf"><a href="#troubleshooting">Troubleshooting</a></li>
+  </ul>
+
+  <p class="footer"></p>
+</nav>
+
+
+      <main class="content">
+
+        <h1 id="middleware" class="title">Middleware</h1>
+        <p>The <code>smithy4s-zio-http-middleware</code> module is a set of ready-made middleware for the servers and clients you build with <code>SimpleRestJsonBuilder</code>: logging, metrics, authentication, timeouts and retries.</p>
+        <p>All of it is <strong>endpoint-aware</strong>. Plain ZIO Http middleware sees a method and a path. This middleware sees the Smithy operation behind the request and the traits on it, so it can name the operation in a log line, label a metric with it, authenticate only the operations that the model says need it, and retry only the operations that the model says are safe to repeat.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Middleware</th>
+              <th>Server</th>
+              <th>Client</th>
+              <th>Reads from the Smithy model</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="#logging"><code>EndpointLogging</code></a></td>
+              <td>one log line per call served</td>
+              <td>one log line per call made</td>
+              <td>service and operation names</td>
+            </tr>
+            <tr>
+              <td><a href="#metrics"><code>EndpointMetrics</code></a></td>
+              <td>count, duration, in flight</td>
+              <td>count, duration, in flight</td>
+              <td>service and operation names</td>
+            </tr>
+            <tr>
+              <td><a href="#authentication"><code>EndpointAuth</code></a></td>
+              <td>checks credentials</td>
+              <td>attaches credentials</td>
+              <td><code>@httpBearerAuth</code>, <code>@httpBasicAuth</code>, <code>@httpApiKeyAuth</code>, <code>@auth</code>, <code>@optionalAuth</code></td>
+            </tr>
+            <tr>
+              <td><a href="#timeouts"><code>EndpointTimeout</code></a></td>
+              <td>limits how long an operation runs</td>
+              <td>limits how long a call waits</td>
+              <td>operation, for per-operation limits</td>
+            </tr>
+            <tr>
+              <td><a href="#retries"><code>EndpointRetry</code></a></td>
+              <td></td>
+              <td>repeats a failed call</td>
+              <td><code>@readonly</code>, <code>@idempotent</code></td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <h2 id="installation" class="section"><a class="anchor-link left" href="#installation"><i class="icofont-laika link">&#xef71;</i></a>Installation</h2>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.yisraelu&quot;</span><span> %% </span><span class="string-literal">&quot;smithy4s-zio-http-middleware&quot;</span><span> % </span><span class="string-literal">&quot;0.0.14&quot;</span></code></pre>
+        <p>Everything is in one package:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">smithy4s</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="identifier">http</span><span>.</span><span class="identifier">middleware</span><span>.</span><span class="identifier">_</span></code></pre>
+        
+        <h2 id="the-example-service" class="section"><a class="anchor-link left" href="#the-example-service"><i class="icofont-laika link">&#xef71;</i></a>The example service</h2>
+        <p>The examples on this page use this service. Its traits are what the middleware acts on:</p>
+        <pre><code class="smithy">@simpleRestJson
+@httpBearerAuth                       // every operation needs a bearer token...
+service OrderService {
+    operations: [GetOrder, PlaceOrder, CancelOrder, Health]
+    errors: [NotSignedIn, Overloaded]
+}
+
+@readonly                             // safe to retry
+@http(method: &quot;GET&quot;, uri: &quot;/orders/{id}&quot;)
+operation GetOrder { ... }
+
+@http(method: &quot;POST&quot;, uri: &quot;/orders&quot;, code: 201)
+operation PlaceOrder { ... }          // not safe to retry
+
+@idempotent                           // safe to retry
+@http(method: &quot;DELETE&quot;, uri: &quot;/orders/{id}&quot;, code: 204)
+operation CancelOrder { ... }
+
+@readonly
+@auth([])                             // ...except this one
+@http(method: &quot;GET&quot;, uri: &quot;/health&quot;)
+operation Health { ... }
+
+@error(&quot;client&quot;) @httpError(401)
+structure NotSignedIn { @required message: String }
+
+@error(&quot;server&quot;) @httpError(503)
+structure Overloaded { @required message: String }</code></pre>
+        
+        <h2 id="a-complete-server" class="section"><a class="anchor-link left" href="#a-complete-server"><i class="icofont-laika link">&#xef71;</i></a>A complete server</h2>
+        <p>This server authenticates, enforces a time limit, records metrics and logs every call. <code>OrdersImpl</code> is an ordinary <code>OrderService[Task]</code>.</p>
+        <pre><code class="nohighlight"><span class="keyword">def</span><span> </span><span class="declaration-name">authenticate</span><span>(</span><span class="identifier">credentials</span><span>: </span><span class="type-name">Credentials</span><span>): </span><span class="type-name">Task</span><span>[</span><span class="type-name">Unit</span><span>] =
+  </span><span class="identifier">credentials</span><span> </span><span class="keyword">match</span><span> {
+    </span><span class="keyword">case</span><span> </span><span class="type-name">Credentials</span><span>.</span><span class="type-name">Bearer</span><span>(</span><span class="string-literal">&quot;sam-token&quot;</span><span>) =&gt; </span><span class="type-name">ZIO</span><span>.</span><span class="identifier">unit</span><span>
+    </span><span class="keyword">case</span><span> </span><span class="identifier">_</span><span>                               =&gt; </span><span class="type-name">ZIO</span><span>.</span><span class="identifier">fail</span><span>(</span><span class="type-name">NotSignedIn</span><span>(</span><span class="string-literal">&quot;The token is not valid&quot;</span><span>))
+  }
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">serverMiddleware</span><span> =
+  </span><span class="type-name">EndpointAuth</span><span>.</span><span class="identifier">server</span><span>[</span><span class="type-name">Any</span><span>](</span><span class="identifier">authenticate</span><span>)
+    .</span><span class="identifier">andThen</span><span>(</span><span class="type-name">EndpointTimeout</span><span>.</span><span class="identifier">server</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">seconds</span><span>))
+    .</span><span class="identifier">andThen</span><span>(</span><span class="type-name">EndpointMetrics</span><span>.</span><span class="identifier">server</span><span>())
+    .</span><span class="identifier">andThen</span><span>(</span><span class="type-name">EndpointLogging</span><span>.</span><span class="identifier">server</span><span>())
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">server</span><span> =
+  </span><span class="type-name">SimpleRestJsonBuilder</span><span>
+    .</span><span class="identifier">routes</span><span>(</span><span class="type-name">OrdersImpl</span><span>)
+    .</span><span class="identifier">middleware</span><span>(</span><span class="identifier">serverMiddleware</span><span>)
+    .</span><span class="identifier">serve</span><span>
+    .</span><span class="identifier">provide</span><span>(</span><span class="type-name">Server</span><span>.</span><span class="identifier">default</span><span>)</span></code></pre>
+        <p>With that in place:</p>
+        <pre><code class="text">$ curl -i localhost:8080/health
+HTTP/1.1 200 OK
+
+$ curl -i localhost:8080/orders/1
+HTTP/1.1 401 Unauthorized
+www-authenticate: Bearer
+
+$ curl -i -H &#39;Authorization: Bearer wrong&#39; localhost:8080/orders/1
+HTTP/1.1 401 Unauthorized
+{&quot;message&quot;:&quot;The token is not valid&quot;}
+
+$ curl -i -H &#39;Authorization: Bearer sam-token&#39; localhost:8080/orders/1
+HTTP/1.1 404 Not Found
+{&quot;id&quot;:&quot;1&quot;}</code></pre>
+        <p>and the server logs:</p>
+        <pre class="keep-together pdf epub"><code class="text">level=INFO message=&quot;OrderService.Health served in 1 ms: 200&quot; service=example.orders#OrderService operation=Health outcome=success status=200 duration_ms=1
+level=WARN message=&quot;OrderService.GetOrder served in 0 ms: 401&quot; service=example.orders#OrderService operation=GetOrder outcome=error_response status=401 duration_ms=0
+level=WARN message=&quot;OrderService.GetOrder served in 1 ms: declared error NotSignedIn&quot; service=example.orders#OrderService operation=GetOrder outcome=declared_error duration_ms=1
+level=WARN message=&quot;OrderService.GetOrder served in 2 ms: declared error OrderNotFound&quot; service=example.orders#OrderService operation=GetOrder outcome=declared_error duration_ms=2</code></pre>
+        
+        <h2 id="a-complete-client" class="section"><a class="anchor-link left" href="#a-complete-client"><i class="icofont-laika link">&#xef71;</i></a>A complete client</h2>
+        <p>The matching client sends the token, retries the operations that are safe to retry, gives up after five seconds, and logs every call:</p>
+        <pre><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">clientMiddleware</span><span> =
+  </span><span class="type-name">EndpointAuth</span><span>.</span><span class="identifier">client</span><span>(</span><span class="type-name">Credentials</span><span>.</span><span class="type-name">Bearer</span><span>(</span><span class="string-literal">&quot;sam-token&quot;</span><span>))
+    .</span><span class="identifier">andThen</span><span>(</span><span class="type-name">EndpointRetry</span><span>.</span><span class="identifier">client</span><span>(</span><span class="type-name">Schedule</span><span>.</span><span class="identifier">exponential</span><span>(</span><span class="number-literal">100</span><span>.</span><span class="identifier">millis</span><span>) &amp;&amp; </span><span class="type-name">Schedule</span><span>.</span><span class="identifier">recurs</span><span>(</span><span class="number-literal">3</span><span>)))
+    .</span><span class="identifier">andThen</span><span>(</span><span class="type-name">EndpointTimeout</span><span>.</span><span class="identifier">client</span><span>(</span><span class="number-literal">5</span><span>.</span><span class="identifier">seconds</span><span>))
+    .</span><span class="identifier">andThen</span><span>(</span><span class="type-name">EndpointLogging</span><span>.</span><span class="identifier">client</span><span>())
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">orders</span><span>: </span><span class="type-name">ZIO</span><span>[</span><span class="type-name">Client</span><span>, </span><span class="type-name">Throwable</span><span>, </span><span class="type-name">OrderService</span><span>[</span><span class="type-name">Task</span><span>]] =
+  </span><span class="type-name">ZIO</span><span>.</span><span class="identifier">serviceWithZIO</span><span>[</span><span class="type-name">Client</span><span>] { </span><span class="identifier">http</span><span> =&gt;
+    </span><span class="type-name">SimpleRestJsonBuilder</span><span>(</span><span class="type-name">OrderService</span><span>)
+      .</span><span class="identifier">client</span><span>(</span><span class="identifier">http</span><span>)
+      .</span><span class="identifier">url</span><span>(</span><span class="identifier">ordersUrl</span><span>)
+      .</span><span class="identifier">middleware</span><span>(</span><span class="identifier">clientMiddleware</span><span>)
+      .</span><span class="identifier">lift</span><span>
+  }</span></code></pre>
+        <p>Both programs are in the repository as a runnable example: <a href="https://github.com/yisraelU/smithy4s-zio/blob/main/modules/examples/src/main/scala/smithy4s/zio/examples/orders/OrdersExample.scala"><code>OrdersExample.scala</code></a>.</p>
+        
+        <h2 id="outcomes" class="section"><a class="anchor-link left" href="#outcomes"><i class="icofont-laika link">&#xef71;</i></a>Outcomes</h2>
+        <p>Logging and metrics describe how a call ended with an <code>Outcome</code>. The <code>label</code> is the value used in log annotations and metric labels.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Outcome</th>
+              <th>Label</th>
+              <th>Meaning</th>
+              <th>Seen by</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Success(status)</code></td>
+              <td><code>success</code></td>
+              <td>A response with a status below 400</td>
+              <td>server, client</td>
+            </tr>
+            <tr>
+              <td><code>ErrorResponse(status)</code></td>
+              <td><code>error_response</code></td>
+              <td>A response with a status of 400 or above</td>
+              <td>server, client</td>
+            </tr>
+            <tr>
+              <td><code>DeclaredError(error)</code></td>
+              <td><code>declared_error</code></td>
+              <td>The operation failed with an error declared in the Smithy model</td>
+              <td>server</td>
+            </tr>
+            <tr>
+              <td><code>InvalidRequest(error)</code></td>
+              <td><code>invalid_request</code></td>
+              <td>The request could not be decoded into the operation&#39;s input</td>
+              <td>server</td>
+            </tr>
+            <tr>
+              <td><code>Failure(error)</code></td>
+              <td><code>failure</code></td>
+              <td>Any other failure, including a defect or an interruption</td>
+              <td>server, client</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Two things follow from where middleware sits:</p>
+        <ul>
+          <li><strong>On a server</strong>, a declared error reaches middleware as a failure, before the protocol turns it into a response, so it is reported as <code>declared_error</code> and not by its status. If you would rather see the encoded response, call <code>withEncodeErrorsBeforeMiddleware(true)</code> on the builder, and declared errors are then reported as <code>error_response</code>.</li>
+          <li><strong>On a client</strong>, middleware sees the raw HTTP response, before it is decoded. A declared error returned by the server is therefore an <code>error_response</code> with its status.</li>
+        </ul>
+        
+        <h2 id="logging" class="section"><a class="anchor-link left" href="#logging"><i class="icofont-laika link">&#xef71;</i></a>Logging</h2>
+        <p><code>EndpointLogging.server()</code> and <code>EndpointLogging.client()</code> write one line per call, when it completes:</p>
+        <pre class="keep-together pdf epub"><code class="text">OrderService.GetOrder served in 12 ms: 200
+OrderService.GetOrder served in 3 ms: declared error OrderNotFound
+OrderService.PlaceOrder served in 1 ms: invalid request (...)
+OrderService.CancelOrder called in 40 ms: 503
+OrderService.GetOrder called in 5000 ms: failed with TimedOut</code></pre>
+        <p>Every line carries these log annotations, which a structured logger turns into fields:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Annotation</th>
+              <th>Example</th>
+              <th>Present</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>service</code></td>
+              <td><code>example.orders#OrderService</code></td>
+              <td>always</td>
+            </tr>
+            <tr>
+              <td><code>operation</code></td>
+              <td><code>GetOrder</code></td>
+              <td>always</td>
+            </tr>
+            <tr>
+              <td><code>outcome</code></td>
+              <td><code>success</code></td>
+              <td>always</td>
+            </tr>
+            <tr>
+              <td><code>duration_ms</code></td>
+              <td><code>12</code></td>
+              <td>always</td>
+            </tr>
+            <tr>
+              <td><code>status</code></td>
+              <td><code>200</code></td>
+              <td>when the call ended with a response</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>A <code>failure</code> is logged with its cause, so the stack trace is in the log.</p>
+        <p>The level depends on the outcome:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Outcome</th>
+              <th>Level</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Success</code></td>
+              <td><code>Info</code></td>
+            </tr>
+            <tr>
+              <td><code>DeclaredError</code>, <code>InvalidRequest</code></td>
+              <td><code>Warning</code></td>
+            </tr>
+            <tr>
+              <td><code>ErrorResponse</code> with a 4xx status</td>
+              <td><code>Warning</code></td>
+            </tr>
+            <tr>
+              <td><code>ErrorResponse</code> with a 5xx status</td>
+              <td><code>Error</code></td>
+            </tr>
+            <tr>
+              <td><code>Failure</code></td>
+              <td><code>Error</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Pass a function to choose your own levels. This one keeps successful calls out of the log unless debug logging is on:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">quiet</span><span> = </span><span class="type-name">EndpointLogging</span><span>.</span><span class="identifier">server</span><span>[</span><span class="type-name">Any</span><span>] {
+  </span><span class="keyword">case</span><span> </span><span class="type-name">Outcome</span><span>.</span><span class="type-name">Success</span><span>(</span><span class="identifier">_</span><span>) =&gt; </span><span class="type-name">LogLevel</span><span>.</span><span class="type-name">Debug</span><span>
+  </span><span class="keyword">case</span><span> </span><span class="identifier">other</span><span>              =&gt; </span><span class="type-name">EndpointLogging</span><span>.</span><span class="identifier">defaultLevel</span><span>(</span><span class="identifier">other</span><span>)
+}</span></code></pre>
+        <p>Headers, query strings and bodies are never logged, so credentials and personal data stay out of the log.</p>
+        
+        <h2 id="metrics" class="section"><a class="anchor-link left" href="#metrics"><i class="icofont-laika link">&#xef71;</i></a>Metrics</h2>
+        <p><code>EndpointMetrics.server()</code> and <code>EndpointMetrics.client()</code> record <a href="https://zio.dev/reference/observability/metrics/">ZIO metrics</a> for every operation:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Type</th>
+              <th>Labels</th>
+              <th>Records</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>smithy4s_server_requests_total</code></td>
+              <td>counter</td>
+              <td><code>service</code>, <code>operation</code>, <code>outcome</code></td>
+              <td>calls completed</td>
+            </tr>
+            <tr>
+              <td><code>smithy4s_server_request_duration_seconds</code></td>
+              <td>histogram</td>
+              <td><code>service</code>, <code>operation</code></td>
+              <td>how long each call took</td>
+            </tr>
+            <tr>
+              <td><code>smithy4s_server_requests_in_flight</code></td>
+              <td>gauge</td>
+              <td><code>service</code>, <code>operation</code></td>
+              <td>calls in progress</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Client metrics have the same shape with the prefix <code>smithy4s_client</code>. The <code>service</code> label is the full shape id (<code>example.orders#OrderService</code>), <code>operation</code> is the operation name, and <code>outcome</code> is one of the <a href="#outcomes">outcome labels</a>.</p>
+        <p>The prefix and the histogram boundaries (in seconds) can be changed:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">metrics</span><span> = </span><span class="type-name">EndpointMetrics</span><span>.</span><span class="identifier">server</span><span>[</span><span class="type-name">Any</span><span>](
+  </span><span class="identifier">prefix</span><span> = </span><span class="string-literal">&quot;orders_api&quot;</span><span>,
+  </span><span class="identifier">boundaries</span><span> = </span><span class="type-name">Chunk</span><span>(</span><span class="number-literal">0.01</span><span>, </span><span class="number-literal">0.05</span><span>, </span><span class="number-literal">0.1</span><span>, </span><span class="number-literal">0.5</span><span>, </span><span class="number-literal">1</span><span>, </span><span class="number-literal">5</span><span>)
+)</span></code></pre>
+        <p>The metrics are ordinary ZIO metrics, so any <a href="https://zio.dev/zio-metrics-connectors/">ZIO Metrics Connectors</a> backend (Prometheus, Datadog, StatsD, New Relic) exports them without further setup. Because the labels come from the model, the set of label values is fixed and small: a path such as <code>/orders/8731</code> never becomes a label.</p>
+        
+        <h2 id="authentication" class="section"><a class="anchor-link left" href="#authentication"><i class="icofont-laika link">&#xef71;</i></a>Authentication</h2>
+        <p><code>EndpointAuth</code> works from the auth traits in the Smithy model. You supply one function, from credentials to an effect; the model decides which operations it is called for and where the credentials are read from.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Trait on the service</th>
+              <th>Credentials passed to you</th>
+              <th>Read from</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>@httpBearerAuth</code></td>
+              <td><code>Credentials.Bearer(token)</code></td>
+              <td><code>Authorization: Bearer &lt;token&gt;</code></td>
+            </tr>
+            <tr>
+              <td><code>@httpBasicAuth</code></td>
+              <td><code>Credentials.Basic(username, password)</code></td>
+              <td><code>Authorization: Basic &lt;base64&gt;</code></td>
+            </tr>
+            <tr>
+              <td><code>@httpApiKeyAuth(name: &quot;X-Api-Key&quot;, in: &quot;header&quot;)</code></td>
+              <td><code>Credentials.ApiKey(key)</code></td>
+              <td>the <code>X-Api-Key</code> header</td>
+            </tr>
+            <tr>
+              <td><code>@httpApiKeyAuth(name: &quot;Authorization&quot;, in: &quot;header&quot;, scheme: &quot;ApiKey&quot;)</code></td>
+              <td><code>Credentials.ApiKey(key)</code></td>
+              <td><code>Authorization: ApiKey &lt;key&gt;</code></td>
+            </tr>
+            <tr>
+              <td><code>@httpApiKeyAuth(name: &quot;api_key&quot;, in: &quot;query&quot;)</code></td>
+              <td><code>Credentials.ApiKey(key)</code></td>
+              <td>the <code>api_key</code> query parameter</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Which schemes apply to an operation follows the Smithy rules:</p>
+        <ul>
+          <li>An operation accepts every scheme declared on its service.</li>
+          <li><code>@auth([...])</code> on the service or the operation narrows that to the schemes listed. The operation&#39;s own <code>@auth</code> wins.</li>
+          <li><code>@auth([])</code> turns authentication off for an operation.</li>
+          <li><code>@optionalAuth</code> lets a request through without credentials, but still checks credentials that are sent.</li>
+        </ul>
+        <p><code>toString</code> on <code>Credentials</code> hides the secret, so credentials that end up in a log line or an error message do not leak.</p>
+        
+        <h3 id="on-a-server" class="section"><a class="anchor-link left" href="#on-a-server"><i class="icofont-laika link">&#xef71;</i></a>On a server</h3>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">auth</span><span> = </span><span class="type-name">EndpointAuth</span><span>.</span><span class="identifier">server</span><span>[</span><span class="type-name">Any</span><span>](</span><span class="identifier">authenticate</span><span>)</span></code></pre>
+        <p>For each request to an operation that requires authentication:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>The request</th>
+              <th>What happens</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>has no credentials for an accepted scheme</td>
+              <td><code>401</code> with a <code>WWW-Authenticate</code> header for each accepted scheme. Your function is not called.</td>
+            </tr>
+            <tr>
+              <td>has credentials and your function succeeds</td>
+              <td>The operation runs.</td>
+            </tr>
+            <tr>
+              <td>has credentials and your function fails with <code>EndpointAuth.InvalidCredentials</code></td>
+              <td><code>401</code> with the <code>WWW-Authenticate</code> header.</td>
+            </tr>
+            <tr>
+              <td>has credentials and your function fails with an error declared in the model</td>
+              <td>The protocol encodes that error, for example a <code>401</code> with a JSON body.</td>
+            </tr>
+            <tr>
+              <td>has credentials and your function fails with anything else</td>
+              <td>The failure propagates like any other, and is a <code>500</code> unless you map it.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>To answer missing credentials with an error from your model instead of a bare <code>401</code>, pass it as the second argument:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">auth</span><span> = </span><span class="type-name">EndpointAuth</span><span>.</span><span class="identifier">server</span><span>[</span><span class="type-name">Any</span><span>](</span><span class="identifier">authenticate</span><span>, </span><span class="type-name">NotSignedIn</span><span>(</span><span class="string-literal">&quot;Sign in first&quot;</span><span>))</span></code></pre>
+        
+        <h3 id="knowing-who-is-calling" class="section"><a class="anchor-link left" href="#knowing-who-is-calling"><i class="icofont-laika link">&#xef71;</i></a>Knowing who is calling</h3>
+        <p>Most services need the identity of the caller, not only a yes or no. Create a <code>Principal</code>, let your function return the identity, and read it in the implementation:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">final</span><span> </span><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">User</span><span>(</span><span class="identifier">name</span><span>: </span><span class="type-name">String</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">currentUser</span><span>: </span><span class="type-name">EndpointAuth</span><span>.</span><span class="type-name">Principal</span><span>[</span><span class="type-name">User</span><span>] = </span><span class="type-name">EndpointAuth</span><span>.</span><span class="identifier">principal</span><span>[</span><span class="type-name">User</span><span>]
+
+</span><span class="keyword">def</span><span> </span><span class="declaration-name">identify</span><span>(</span><span class="identifier">credentials</span><span>: </span><span class="type-name">Credentials</span><span>): </span><span class="type-name">Task</span><span>[</span><span class="type-name">User</span><span>] =
+  </span><span class="identifier">credentials</span><span> </span><span class="keyword">match</span><span> {
+    </span><span class="keyword">case</span><span> </span><span class="type-name">Credentials</span><span>.</span><span class="type-name">Bearer</span><span>(</span><span class="string-literal">&quot;sam-token&quot;</span><span>) =&gt; </span><span class="type-name">ZIO</span><span>.</span><span class="identifier">succeed</span><span>(</span><span class="type-name">User</span><span>(</span><span class="string-literal">&quot;sam&quot;</span><span>))
+    </span><span class="keyword">case</span><span> </span><span class="identifier">_</span><span>                               =&gt; </span><span class="type-name">ZIO</span><span>.</span><span class="identifier">fail</span><span>(</span><span class="type-name">NotSignedIn</span><span>(</span><span class="string-literal">&quot;The token is not valid&quot;</span><span>))
+  }
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">identifying</span><span> = </span><span class="identifier">currentUser</span><span>.</span><span class="identifier">server</span><span>[</span><span class="type-name">Any</span><span>](</span><span class="identifier">identify</span><span>)</span></code></pre>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">def</span><span> </span><span class="declaration-name">placeOrder</span><span>(</span><span class="identifier">item</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">quantity</span><span>: </span><span class="type-name">Int</span><span>): </span><span class="type-name">Task</span><span>[</span><span class="type-name">Order</span><span>] =
+  </span><span class="identifier">currentUser</span><span>.</span><span class="identifier">get</span><span>.</span><span class="identifier">flatMap</span><span> {
+    </span><span class="keyword">case</span><span> </span><span class="type-name">Some</span><span>(</span><span class="identifier">user</span><span>) =&gt; </span><span class="type-name">ZIO</span><span>.</span><span class="identifier">succeed</span><span>(</span><span class="type-name">Order</span><span>(</span><span class="string-literal">&quot;1&quot;</span><span>, </span><span class="identifier">item</span><span>, </span><span class="identifier">quantity</span><span>, </span><span class="identifier">placedBy</span><span> = </span><span class="identifier">user</span><span>.</span><span class="identifier">name</span><span>))
+    </span><span class="keyword">case</span><span> </span><span class="type-name">None</span><span>       =&gt; </span><span class="type-name">ZIO</span><span>.</span><span class="identifier">fail</span><span>(</span><span class="type-name">NotSignedIn</span><span>(</span><span class="string-literal">&quot;Sign in first&quot;</span><span>))
+  }</span></code></pre>
+        <p><code>currentUser.get</code> is <code>None</code> in an operation that was not authenticated: one with <code>@auth([])</code>, or one with <code>@optionalAuth</code> that was called without credentials.</p>
+        
+        <h3 id="on-a-client" class="section"><a class="anchor-link left" href="#on-a-client"><i class="icofont-laika link">&#xef71;</i></a>On a client</h3>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">auth</span><span> = </span><span class="type-name">EndpointAuth</span><span>.</span><span class="identifier">client</span><span>(</span><span class="type-name">Credentials</span><span>.</span><span class="type-name">Bearer</span><span>(</span><span class="string-literal">&quot;sam-token&quot;</span><span>))</span></code></pre>
+        <p>The credentials are attached where the trait says, and only to operations that accept that kind of credentials. A call to <code>Health</code>, which has <code>@auth([])</code>, carries no token.</p>
+        <p>Pass an effect when the credentials change over time, such as a token that is refreshed. It is run for every call:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">def</span><span> </span><span class="declaration-name">currentToken</span><span>: </span><span class="type-name">Task</span><span>[</span><span class="type-name">String</span><span>] = </span><span class="type-name">ZIO</span><span>.</span><span class="identifier">succeed</span><span>(</span><span class="string-literal">&quot;sam-token&quot;</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">auth</span><span> = </span><span class="type-name">EndpointAuth</span><span>.</span><span class="identifier">client</span><span>(</span><span class="identifier">currentToken</span><span>.</span><span class="identifier">map</span><span>(</span><span class="type-name">Credentials</span><span>.</span><span class="type-name">Bearer</span><span>(</span><span class="identifier">_</span><span>)))</span></code></pre>
+        
+        <h2 id="timeouts" class="section"><a class="anchor-link left" href="#timeouts"><i class="icofont-laika link">&#xef71;</i></a>Timeouts</h2>
+        <p><code>EndpointTimeout.server</code> interrupts an operation that runs longer than the limit, and <code>EndpointTimeout.client</code> stops waiting for a response. Both fail with <code>EndpointTimeout.TimedOut</code>, which names the operation and the limit.</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">serverLimit</span><span> = </span><span class="type-name">EndpointTimeout</span><span>.</span><span class="identifier">server</span><span>[</span><span class="type-name">Any</span><span>](</span><span class="number-literal">2</span><span>.</span><span class="identifier">seconds</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">clientLimit</span><span> = </span><span class="type-name">EndpointTimeout</span><span>.</span><span class="identifier">client</span><span>(</span><span class="number-literal">5</span><span>.</span><span class="identifier">seconds</span><span>)</span></code></pre>
+        <p>Limits can differ per operation. Return <code>None</code> to leave an operation without a limit:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">limits</span><span> = </span><span class="type-name">EndpointTimeout</span><span>.</span><span class="identifier">serverWith</span><span>[</span><span class="type-name">Any</span><span>] { </span><span class="identifier">endpoint</span><span> =&gt;
+  </span><span class="identifier">endpoint</span><span>.</span><span class="identifier">operation</span><span>.</span><span class="identifier">name</span><span> </span><span class="keyword">match</span><span> {
+    </span><span class="keyword">case</span><span> </span><span class="string-literal">&quot;Health&quot;</span><span>     =&gt; </span><span class="type-name">Some</span><span>(</span><span class="number-literal">200</span><span>.</span><span class="identifier">millis</span><span>)
+    </span><span class="keyword">case</span><span> </span><span class="string-literal">&quot;PlaceOrder&quot;</span><span> =&gt; </span><span class="type-name">Some</span><span>(</span><span class="number-literal">10</span><span>.</span><span class="identifier">seconds</span><span>)
+    </span><span class="keyword">case</span><span> </span><span class="identifier">_</span><span>            =&gt; </span><span class="type-name">Some</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">seconds</span><span>)
+  }
+}</span></code></pre>
+        <p>On a server, an unmapped <code>TimedOut</code> is answered with a <code>500</code>. To answer with an error from your model, map it on the builder. The builder&#39;s error mapping also applies to errors raised by middleware:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">routes</span><span> =
+  </span><span class="type-name">SimpleRestJsonBuilder</span><span>
+    .</span><span class="identifier">routes</span><span>(</span><span class="type-name">OrdersImpl</span><span>)
+    .</span><span class="identifier">middleware</span><span>(</span><span class="type-name">EndpointTimeout</span><span>.</span><span class="identifier">server</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">seconds</span><span>))
+    .</span><span class="identifier">mapErrors</span><span> { </span><span class="keyword">case</span><span> </span><span class="identifier">timeout</span><span>: </span><span class="type-name">EndpointTimeout</span><span>.</span><span class="type-name">TimedOut</span><span> =&gt; </span><span class="type-name">Overloaded</span><span>(</span><span class="identifier">timeout</span><span>.</span><span class="identifier">getMessage</span><span>) }
+    .</span><span class="identifier">liftApp</span></code></pre>
+        
+        <h2 id="retries" class="section"><a class="anchor-link left" href="#retries"><i class="icofont-laika link">&#xef71;</i></a>Retries</h2>
+        <p><code>EndpointRetry.client</code> repeats a call according to a ZIO <code>Schedule</code>:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">retry</span><span> = </span><span class="type-name">EndpointRetry</span><span>.</span><span class="identifier">client</span><span>(
+  </span><span class="type-name">Schedule</span><span>.</span><span class="identifier">exponential</span><span>(</span><span class="number-literal">100</span><span>.</span><span class="identifier">millis</span><span>).</span><span class="identifier">jittered</span><span> &amp;&amp; </span><span class="type-name">Schedule</span><span>.</span><span class="identifier">recurs</span><span>(</span><span class="number-literal">3</span><span>)
+)</span></code></pre>
+        <p>Repeating a request is only safe when the operation can be applied twice without doing something twice, and the Smithy model already says which operations those are:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Operation</th>
+              <th>Retried</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>@readonly</code> (<code>GetOrder</code>, <code>Health</code>)</td>
+              <td>yes</td>
+            </tr>
+            <tr>
+              <td><code>@idempotent</code> (<code>CancelOrder</code>)</td>
+              <td>yes</td>
+            </tr>
+            <tr>
+              <td>neither (<code>PlaceOrder</code>)</td>
+              <td>no, the call is made once</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>A call is retried when:</p>
+        <ul>
+          <li>it fails without a response, for example because the connection was refused or reset, or</li>
+          <li>the response has one of the statuses <code>429</code>, <code>502</code>, <code>503</code> or <code>504</code>.</li>
+        </ul>
+        <p>When the schedule is exhausted, the last response or failure is returned as it is, so the caller sees the real error and not a retry-specific one.</p>
+        <p>Both rules can be changed. This retries on <code>500</code> as well, and retries every operation of a service whose operations are all safe to repeat:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.</span><span class="identifier">http</span><span>.</span><span class="type-name">Status</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">retry</span><span> = </span><span class="type-name">EndpointRetry</span><span>.</span><span class="identifier">client</span><span>(
+  </span><span class="identifier">schedule</span><span> = </span><span class="type-name">Schedule</span><span>.</span><span class="identifier">recurs</span><span>(</span><span class="number-literal">2</span><span>),
+  </span><span class="identifier">retryableStatuses</span><span> = </span><span class="type-name">EndpointRetry</span><span>.</span><span class="identifier">defaultRetryableStatuses</span><span> + </span><span class="type-name">Status</span><span>.</span><span class="type-name">InternalServerError</span><span>,
+  </span><span class="identifier">appliesTo</span><span> = </span><span class="identifier">_</span><span> =&gt; </span><span class="boolean-literal">true</span><span>
+)</span></code></pre>
+        
+        <h2 id="composing-and-ordering" class="section"><a class="anchor-link left" href="#composing-and-ordering"><i class="icofont-laika link">&#xef71;</i></a>Composing and ordering</h2>
+        <p><code>first.andThen(second)</code> wraps <code>second</code> around <code>first</code>. The middleware you list <strong>last is outermost</strong>: on a server it is the first to see the request and the last to see the response.</p>
+        <pre class="keep-together pdf epub"><code class="text">serverMiddleware =
+  EndpointAuth.server(authenticate)
+    .andThen(EndpointTimeout.server(2.seconds))
+    .andThen(EndpointMetrics.server())
+    .andThen(EndpointLogging.server())
+
+request ──▶ Logging ──▶ Metrics ──▶ Timeout ──▶ Auth ──▶ your service
+response ◀── Logging ◀── Metrics ◀── Timeout ◀── Auth ◀──</code></pre>
+        <p>The order changes what each one observes, so it is worth choosing deliberately:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Choice</th>
+              <th>Effect</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Logging and metrics outermost</td>
+              <td>They record every call, including the ones rejected by authentication and the ones that timed out.</td>
+            </tr>
+            <tr>
+              <td>Timeout outside auth</td>
+              <td>The limit covers the time spent checking credentials.</td>
+            </tr>
+            <tr>
+              <td>Client: <code>retry.andThen(timeout)</code></td>
+              <td>The timeout is outside, so it is a budget for the whole call including all retries.</td>
+            </tr>
+            <tr>
+              <td>Client: <code>timeout.andThen(retry)</code></td>
+              <td>The timeout is inside, so it limits each attempt, and an attempt that times out is retried.</td>
+            </tr>
+            <tr>
+              <td>Client: auth innermost</td>
+              <td>Credentials are read again for every attempt, so a retry after a token refresh uses the new token.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><code>middleware</code> on the builders replaces what was set before, so combine everything with <code>andThen</code> and call it once.</p>
+        
+        <h2 id="with-a-zio-environment" class="section"><a class="anchor-link left" href="#with-a-zio-environment"><i class="icofont-laika link">&#xef71;</i></a>With a ZIO environment</h2>
+        <p>Every server middleware takes the environment of your routes as a type parameter. When the middleware is passed straight to <code>middleware(...)</code>, it is inferred. When you start an <code>andThen</code> chain, state it on the first one, as the examples above do with <code>[Any]</code>.</p>
+        <p>A function passed to <code>EndpointAuth</code> can use services from the environment, and the routes then require them:</p>
+        <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">trait</span><span> </span><span class="type-name">Tokens</span><span> {
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">verify</span><span>(</span><span class="identifier">token</span><span>: </span><span class="type-name">String</span><span>): </span><span class="type-name">Task</span><span>[</span><span class="type-name">Unit</span><span>]
+}
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">auth</span><span> = </span><span class="type-name">EndpointAuth</span><span>.</span><span class="identifier">server</span><span>[</span><span class="type-name">Tokens</span><span>] {
+  </span><span class="keyword">case</span><span> </span><span class="type-name">Credentials</span><span>.</span><span class="type-name">Bearer</span><span>(</span><span class="identifier">token</span><span>) =&gt; </span><span class="type-name">ZIO</span><span>.</span><span class="identifier">serviceWithZIO</span><span>[</span><span class="type-name">Tokens</span><span>](</span><span class="identifier">_</span><span>.</span><span class="identifier">verify</span><span>(</span><span class="identifier">token</span><span>))
+  </span><span class="keyword">case</span><span> </span><span class="identifier">_</span><span>                         =&gt; </span><span class="type-name">ZIO</span><span>.</span><span class="identifier">fail</span><span>(</span><span class="type-name">EndpointAuth</span><span>.</span><span class="type-name">InvalidCredentials</span><span>(</span><span class="string-literal">&quot;A bearer token is required&quot;</span><span>))
+}</span></code></pre>
+        <p>See <a href="server.html#reading-from-the-zio-environment">Reading from the ZIO environment</a> for how to build routes that need an environment.</p>
+        
+        <h2 id="troubleshooting" class="section"><a class="anchor-link left" href="#troubleshooting"><i class="icofont-laika link">&#xef71;</i></a>Troubleshooting</h2>
+        <p><strong>Every request gets a <code>401</code> and my function is never called.</strong>
+        The request has no credentials in the place the trait names. Check the header or query parameter name against the trait, and that an <code>Authorization</code> header starts with the right scheme (<code>Bearer</code>, <code>Basic</code>, or the <code>scheme</code> of <code>@httpApiKeyAuth</code>).</p>
+        <p><strong>An operation is not authenticated at all.</strong>
+        The service has no auth trait, or the operation has <code>@auth([])</code>. A scheme listed in <code>@auth</code> must also be declared on the service.</p>
+        <p><strong>A call is not retried.</strong>
+        The operation is neither <code>@readonly</code> nor <code>@idempotent</code>, or the response status is not in the retryable set. Add the trait to the model if the operation really is safe to repeat; that also documents it for every other client.</p>
+        <p><strong>A declared error is logged as <code>declared_error</code> without a status.</strong>
+        That is how a server sees it by default. See <a href="#outcomes">Outcomes</a>.</p>
+        <p><strong>The compiler reports a type mismatch on an <code>andThen</code> chain.</strong>
+        State the environment on the first middleware of the chain: <code>EndpointAuth.server[Any](...)</code>.</p>
+
+        
+<hr class="footer-rule"/>
+<footer>
+  Site generated by <a href="https://typelevel.org/Laika/">Laika</a> with the Helium theme.
+</footer>
+
+
+      </main>
+
+    </div>
+
+  </body>
+
+</html>

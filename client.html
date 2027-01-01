@@ -23,6 +23,7 @@
   <link rel="stylesheet" type="text/css" href="helium/site/icofont.min.css" />
     <link rel="stylesheet" type="text/css" href="helium/site/laika-helium.css" />
   <script src="helium/site/laika-helium.js"></script>
+    <script src="external-links.js"></script>
   
   
   <script> /* for avoiding page load transitions */ </script>
@@ -70,6 +71,7 @@
     <li class="level1 nav-leaf"><a href="quickstart.html">Quickstart</a></li>
     <li class="level1 nav-leaf"><a href="server.html">HTTP server</a></li>
     <li class="level1 active nav-leaf"><a href="#">HTTP client</a></li>
+    <li class="level1 nav-leaf"><a href="middleware.html">Middleware</a></li>
     <li class="level1 nav-leaf"><a href="zio-schema.html">ZIO Schema</a></li>
     <li class="level1 nav-leaf"><a href="zio-prelude.html">ZIO Prelude</a></li>
   </ul>
@@ -141,6 +143,7 @@
     .</span><span class="identifier">provide</span><span>(</span><span class="type-name">Client</span><span>.</span><span class="identifier">default</span><span>)</span></code></pre>
         
         <h2 id="middleware" class="section"><a class="anchor-link left" href="#middleware"><i class="icofont-laika link">&#xef71;</i></a>Middleware</h2>
+        <p>For logging, metrics, authentication, timeouts and retries, use the ready-made <a href="middleware.html">middleware module</a>. This section is about writing your own.</p>
         <p>A <code>ClientEndpointMiddleware</code> transforms the ZIO Http <code>Client</code> used for each endpoint and has access to the service and endpoint hints. For middleware that only needs the hints, extend <code>ClientEndpointMiddleware.Simple</code>. This one adds a header to every request:</p>
         <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">smithy4s</span><span>.</span><span class="type-name">Hints</span><span>
 </span><span class="keyword">import</span><span> </span><span class="identifier">smithy4s</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="identifier">http</span><span>.</span><span class="identifier">middleware</span><span>.{</span><span class="type-name">ClientEndpointMiddleware</span><span> =&gt; </span><span class="type-name">Middleware</span><span>}

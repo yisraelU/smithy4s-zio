@@ -23,6 +23,7 @@
   <link rel="stylesheet" type="text/css" href="helium/site/icofont.min.css" />
     <link rel="stylesheet" type="text/css" href="helium/site/laika-helium.css" />
   <script src="helium/site/laika-helium.js"></script>
+    <script src="external-links.js"></script>
   
   
   <script> /* for avoiding page load transitions */ </script>
@@ -70,6 +71,7 @@
     <li class="level1 nav-leaf"><a href="quickstart.html">Quickstart</a></li>
     <li class="level1 nav-leaf"><a href="server.html">HTTP server</a></li>
     <li class="level1 nav-leaf"><a href="client.html">HTTP client</a></li>
+    <li class="level1 nav-leaf"><a href="middleware.html">Middleware</a></li>
     <li class="level1 nav-leaf"><a href="zio-schema.html">ZIO Schema</a></li>
     <li class="level1 active nav-leaf"><a href="#">ZIO Prelude</a></li>
   </ul>
@@ -150,7 +152,7 @@
         <h2 id="ordering" class="section"><a class="anchor-link left" href="#ordering"><i class="icofont-laika link">&#xef71;</i></a>Ordering</h2>
         <p><code>SchemaVisitorOrd</code> derives a total ordering that compares structures field by field, in the order the fields are declared. <code>Ord</code> also extends <code>Equal</code>, so keep a single implicit instance per type in scope when you use the <code>===</code> syntax.</p>
         <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">personOrd</span><span>: </span><span class="type-name">Ord</span><span>[</span><span class="type-name">Person</span><span>] = </span><span class="type-name">SchemaVisitorOrd</span><span>.</span><span class="identifier">fromSchema</span><span>(</span><span class="type-name">Person</span><span>.</span><span class="identifier">schema</span><span>)
-</span><span class="comment">// personOrd: Ord[Person] = smithy4s.zio.prelude.SchemaVisitorOrd$$anon$1@49558d04
+</span><span class="comment">// personOrd: Ord[Person] = smithy4s.zio.prelude.SchemaVisitorOrd$$anon$1@154e91b9
 </span><span>
 </span><span class="identifier">personOrd</span><span>.</span><span class="identifier">compare</span><span>(</span><span class="identifier">bob</span><span>, </span><span class="identifier">sam</span><span>)
 </span><span class="comment">// res4: Ordering = LessThan
